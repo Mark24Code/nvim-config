@@ -1,0 +1,62 @@
+-- ============================================================
+-- 终端：toggleterm
+--
+--   <C-\>        显示 / 隐藏终端（数字 + <C-\> 切换到对应编号的终端）
+--   <leader>t1~4 快速打开第 1~4 个终端（类似标签页）
+--   <leader>tt   显示 / 隐藏终端
+--   <leader>tf   浮动终端
+--   <leader>tv   右侧终端
+--
+-- 终端内：<Esc><Esc> 回到普通模式，Ctrl+h/j/k/l 切换到其他窗口
+-- ============================================================
+return {
+  {
+    "akinsho/toggleterm.nvim",
+    version = "*",
+    cmd = "ToggleTerm",
+    keys = {
+      {
+        "<C-\\>",
+        function()
+          local count = vim.v.count
+          vim.cmd((count > 0 and tostring(count) or "") .. "ToggleTerm")
+        end,
+        desc = "终端（显示/隐藏，数字前缀切换编号）",
+      },
+      { "<leader>tt", "<cmd>ToggleTerm<cr>", desc = "终端（显示/隐藏）" },
+      { "<leader>tf", "<cmd>ToggleTerm direction=float<cr>", desc = "浮动终端" },
+      { "<leader>tv", "<cmd>ToggleTerm direction=vertical size=60<cr>", desc = "右侧终端" },
+      { "<leader>t1", "<cmd>1ToggleTerm<cr>", desc = "终端 1" },
+      { "<leader>t2", "<cmd>2ToggleTerm<cr>", desc = "终端 2" },
+      { "<leader>t3", "<cmd>3ToggleTerm<cr>", desc = "终端 3" },
+      { "<leader>t4", "<cmd>4ToggleTerm<cr>", desc = "终端 4" },
+    },
+    config = function()
+      require("toggleterm").setup({
+        open_mapping = false, -- 上面的 <C-\> 已处理，避免重复映射
+        direction = "horizontal",
+        size = function(term)
+          if term.direction == "horizontal" then
+            return math.max(10, math.floor(vim.o.lines * 0.3))
+          end
+          return math.max(40, math.floor(vim.o.columns * 0.4))
+        end,
+        start_in_insert = true,
+        persist_size = true,
+        close_on_exit = true,
+        hide_numbers = true,
+        shading_factor = 2,
+        shell = vim.o.shell, -- 跨平台使用系统默认 shell
+        float_opts = { border = "rounded" },
+      })
+
+      -- 终端模式下的窗口切换（与普通模式保持一致）
+      local map = vim.keymap.set
+      map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "退出终端输入模式" })
+      map("t", "<C-h>", "<C-\\><C-n><C-w>h", { desc = "移动到左侧窗口" })
+      map("t", "<C-j>", "<C-\\><C-n><C-w>j", { desc = "移动到下方窗口" })
+      map("t", "<C-k>", "<C-\\><C-n><C-w>k", { desc = "移动到上方窗口" })
+      map("t", "<C-l>", "<C-\\><C-n><C-w>l", { desc = "移动到右侧窗口" })
+    end,
+  },
+}

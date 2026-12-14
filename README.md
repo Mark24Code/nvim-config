@@ -1,0 +1,162 @@
+# Neovim 配置
+
+一套跨平台（macOS / Linux / Windows）、贴近原生 Vim 的 Neovim 配置。
+打开任意语言文件会自动加载对应 LSP，并自带 Treesitter 高亮、模糊查找、
+文件树、终端标签、自动补全和中文输入法切换。
+
+> 图文版说明：用浏览器打开 `~/.config/nvim/README.html`。
+
+## 一键安装（macOS / Linux）
+
+使用 curl：
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mark24Code/nvim-config/main/install.sh)"
+```
+
+使用 wget：
+
+```bash
+bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/main/install.sh)"
+```
+
+脚本会安装 git 和 Neovim 0.12+，把配置克隆到 `~/.config/nvim`（已有配置自动备份），并预装插件。LSP、Treesitter 解析器、ripgrep、字体和输入法工具会在首次打开 Neovim 时自动完成。
+
+也可以手动克隆：
+
+```bash
+git clone https://github.com/Mark24Code/nvim-config.git ~/.config/nvim
+```
+
+## 环境要求
+
+唯一需要手动安装的是 Neovim **0.12+**。首次启动会自动安装其余依赖：
+
+- 插件（lazy.nvim 自举）
+- 语言服务器（Mason）
+- tree-sitter CLI 与 33 个解析器
+- ripgrep（全局搜索）
+- JetBrainsMono Nerd Font
+- 中文输入法切换工具（macOS macism / Windows im-select）
+
+还需要 git（下载插件和 LSP）与 C 编译器（Treesitter 编译解析器）；macOS 的 Xcode Command Line Tools 通常同时提供两者。
+
+```bash
+# macOS
+brew install neovim
+```
+
+```bash
+# Debian / Ubuntu（版本低于 0.12 时请用官方 AppImage）
+sudo apt install neovim
+```
+
+```powershell
+# Windows（配置目录 %LOCALAPPDATA%\nvim）
+winget install Neovim.Neovim
+```
+
+## 首次启动
+
+把配置目录放到 `~/.config/nvim`（Windows 为 `%LOCALAPPDATA%\nvim`），然后运行：
+
+```bash
+nvim
+```
+
+- 自动安装插件、LSP、tree-sitter、ripgrep、字体和输入法工具。
+- 字体安装后请在终端里选择 `JetBrainsMono Nerd Font`；输入法工具安装后重启一次 Neovim。
+- 安装失败可执行 `:NvimBootstrap` 重试，日志在 `stdpath("log")/bootstrap.log`。
+- 关闭自动引导：在 `init.lua` 中设置 `vim.g.bootstrap = false`。
+- Java 的 jdtls 需要 Java 25 并单独安装；Ruby 项目需要先执行 `bundle install`。
+
+## 终端和编辑器之间切换焦点
+
+默认终端在下方打开：
+
+- **编辑器 → 终端**：`<C-\>` 打开终端（光标直接在终端里）；终端已经打开时按 `Ctrl+j` 跳到下方终端窗口。
+- **终端 → 编辑器**：在终端输入状态按 `Ctrl+k` 直接跳回上方编辑器；或按 `Esc Esc` 回到普通模式后再按 `Ctrl+k`。
+- **任意方向**：`Ctrl+h/j/k/l` 在窗口之间移动，与编辑器分屏一致。
+- **隐藏终端回编辑器**：`Esc Esc` 后按 `<C-\>`。
+
+## 键位约定
+
+- `<leader>` 是 **空格**。
+- 原生 Vim 键位全部保留：`:w`、`<C-w>` 窗口操作、`gd`、`%` 等。
+- 三种平台使用完全相同的键位。
+- 忘记快捷键时按 **`空格 ?`** 打开帮助面板。
+
+常用快捷键：
+
+| 按键 | 功能 |
+| --- | --- |
+| `<C-p>` | 快速打开文件（类似 VSCode Ctrl+P） |
+| `<leader>ff` / `<leader>fg` | 查找文件 / 全局搜索 |
+| `<leader>e` | 显示或隐藏文件树 |
+| `<C-\>` | 显示或隐藏终端；`2<C-\>` 打开第 2 个终端 |
+| `<leader>t1` ~ `<leader>t4` | 打开对应编号的终端 |
+| `<leader>sv` / `<leader>sh` | 垂直 / 水平分屏 |
+| `<C-h/j/k/l>` | 在窗口之间移动 |
+| `<leader>ca` / `<leader>rn` | 代码操作 / 重命名 |
+| `<leader>cf` | 格式化代码 |
+| `[d` / `]d` | 上一条 / 下一条诊断 |
+| `<leader>l` / `<leader>M` | Lazy 插件管理 / Mason 工具管理 |
+
+完整的 76 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+
+## 中文输入法
+
+普通模式自动切回英文键盘，进入插入模式恢复中文输入法；终端缓冲区不切换。
+
+- macOS：`macism`（已安装）
+- Windows：`im-select.exe`（需放入 PATH）
+- Linux：`fcitx5-remote` 或 `ibus`（自动识别）
+
+没有安装切换工具时该功能自动跳过，不影响编辑器其他部分。
+
+## 目录结构
+
+```text
+~/.config/nvim/
+├── init.lua                # 入口、leader、lazy 引导
+├── lua/config/
+│   ├── options.lua         # 行号、缩进、剪贴板等
+│   ├── autocmds.lua        # 窗口缩放自适应、按语言缩进
+│   ├── keymaps.lua         # 全局快捷键
+│   └── ime.lua             # 中文输入法自动切换
+└── lua/plugins/
+    ├── colorscheme.lua     # Tokyo Night
+    ├── ui.lua              # 状态栏、标签栏、which-key
+    ├── editor.lua          # Git 标记、注释、括号
+    ├── treesitter.lua      # 语法高亮
+    ├── lsp.lua             # 语言服务器与 Mason
+    ├── completion.lua      # nvim-cmp 自动补全
+    ├── telescope.lua       # 模糊查找
+    ├── filetree.lua        # neo-tree 文件树
+    └── terminal.lua        # toggleterm 终端
+```
+
+## 增删语言
+
+```vim
+:LspInstall zls      " 安装 Zig 语言服务器
+:TSInstall zig       " 安装 Zig 语法解析器
+```
+
+再把服务器名加入 `lua/plugins/lsp.lua` 的 `ensure_installed`，
+解析器名加入 `lua/plugins/treesitter.lua` 的 `install` 列表，
+换机器时会自动装好。
+
+## 排查
+
+- `:checkhealth`：整体健康检查
+- `:checkhealth lsp`：LSP 状态
+- `:Mason`：查看语言服务器安装情况
+- `:Lazy`：查看插件状态
+- 图标显示为方块：在终端里把字体换成 `JetBrainsMono Nerd Font`
+- 全局搜索报错：安装 `ripgrep`
+
+## 说明
+
+本配置不会修改系统 Neovim 的默认行为文件；删除或重命名
+`~/.config/nvim` 即可恢复默认。

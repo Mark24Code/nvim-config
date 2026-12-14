@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neovim 配置手册</title>
+<meta name="description" content="一套跨平台、贴近原生 Vim 的 Neovim 配置：LSP、Treesitter、Telescope、终端、中文输入法。">
+<style>
+/* ============================================================
+   Tokyo Night 单主题（用户指定）
+   布局：顶部导航 + 双栏 Hero（终端预览）+ 单栏内容卡片
+   ============================================================ */
+:root {
+  --bg: #1a1b26;
+  --bg-deep: #16161e;
+  --surface: #1f2335;
+  --surface-2: #24283b;
+  --border: #2f3549;
+  --border-strong: #3b4261;
+  --fg: #c0caf5;
+  --fg-dim: #a9b1d6;
+  --muted: #737aa2;
+  --blue: #7aa2f7;
+  --cyan: #7dcfff;
+  --purple: #bb9af7;
+  --green: #9ece6a;
+  --orange: #e0af68;
+  --red: #f7768e;
+
+  --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --maxw: 1120px;
+  --radius: 14px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 560px at 12% -8%, rgba(122, 162, 247, 0.12), transparent 62%),
+    radial-gradient(900px 500px at 92% 2%, rgba(187, 154, 247, 0.08), transparent 58%),
+    var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+::selection { background: rgba(122, 162, 247, 0.3); }
+
+.wrap {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* ---------- 顶部导航 ---------- */
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 50;
+  backdrop-filter: blur(14px);
+  background: rgba(26, 27, 38, 0.82);
+  border-bottom: 1px solid var(--border);
+}
+.topbar .wrap {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 60px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.brand .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px rgba(158, 206, 106, 0.6);
+}
+.nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-left: auto;
+  scrollbar-width: none;
+}
+.nav::-webkit-scrollbar { display: none; }
+.nav a {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.nav a:hover { color: var(--fg); background: var(--surface-2); text-decoration: none; }
+
+/* ---------- Hero ---------- */
+.hero { padding: clamp(40px, 7vw, 76px) 0 32px; }
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
+}
+.hero-grid > * { min-width: 0; }
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin: 0 0 14px;
+}
+h1 {
+  font-size: clamp(34px, 5.2vw, 56px);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0 0 18px;
+  font-weight: 750;
+  text-wrap: balance;
+}
+h1 .accent { color: var(--blue); }
+.lede {
+  color: var(--fg-dim);
+  font-size: clamp(16px, 1.6vw, 18px);
+  max-width: 54ch;
+  margin: 0 0 24px;
+}
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-dim);
+  border: 1px solid var(--border-strong);
+  background: rgba(31, 35, 53, 0.7);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+/* ---------- 编辑器预览 ---------- */
+.editor {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-deep);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.editor-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.editor-bar i {
+  width: 11px; height: 11px; border-radius: 50%; display: block;
+}
+.editor-bar i:nth-child(1) { background: #ff5f57; }
+.editor-bar i:nth-child(2) { background: #febc2e; }
+.editor-bar i:nth-child(3) { background: #28c840; }
+.editor-title {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+.tab {
+  padding: 7px 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+  border-top: 2px solid transparent;
+  white-space: nowrap;
+}
+.tab.active {
+  color: var(--blue);
+  background: var(--bg-deep);
+  border-top-color: var(--blue);
+}
+.editor-body { display: grid; grid-template-columns: 148px minmax(0, 1fr); min-height: 268px; }
+.editor-body > * { min-width: 0; }
+.tree {
+  border-right: 1px solid var(--border);
+  padding: 12px 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.9;
+  background: var(--surface);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tree .dir { color: var(--blue); }
+.tree .file { padding-left: 14px; }
+.tree .file.on { color: var(--fg); background: var(--surface-2); border-radius: 4px; }
+.tree .arrow { color: var(--muted); }
+.code { padding: 14px 10px 14px 0; overflow: hidden; }
+.code pre { margin: 0; padding: 0; }
+.code .ln {
+  display: inline-block;
+  width: 34px;
+  text-align: right;
+  padding-right: 14px;
+  color: #3b4261;
+  user-select: none;
+}
+.code .k { color: var(--purple); }
+.code .s { color: var(--green); }
+.code .f { color: var(--blue); }
+.code .c { color: var(--muted); font-style: italic; }
+.code .v { color: var(--cyan); }
+.statusline {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.statusline .mode { color: var(--bg-deep); background: var(--blue); font-weight: 700; padding: 0 8px; border-radius: 3px; }
+.statusline .hint { color: var(--blue); }
+
+/* ---------- 统计 ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 26px 0 0;
+}
+.stat {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(36, 40, 59, 0.55), rgba(31, 35, 53, 0.35));
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.stat b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  color: var(--fg);
+  line-height: 1.2;
+}
+.stat span { color: var(--muted); font-size: 12.5px; }
+
+/* ---------- 区块 ---------- */
+section { padding: 42px 0; }
+section + section { border-top: 1px solid var(--border); }
+.section-head { max-width: 72ch; margin-bottom: 24px; }
+.section-head .eyebrow { margin-bottom: 8px; }
+h2 {
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.section-head p { color: var(--fg-dim); margin: 0; }
+h3 { font-size: 18px; margin: 0 0 10px; letter-spacing: -0.01em; }
+p { margin: 0 0 14px; }
+
+/* ---------- 功能卡片 ---------- */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: rgba(31, 35, 53, 0.55);
+  border-radius: var(--radius);
+  padding: 20px;
+}
+.card .icon {
+  width: 34px; height: 34px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: rgba(122, 162, 247, 0.12);
+  color: var(--blue);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+.card h3 { font-size: 16px; }
+.card p { color: var(--fg-dim); font-size: 14px; margin: 0; }
+
+/* ---------- 代码块 ---------- */
+.codeblock {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-deep);
+  overflow: hidden;
+  margin: 0 0 14px;
+}
+.codeblock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.copy {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 3px 9px;
+  cursor: pointer;
+}
+.copy:hover { color: var(--fg); border-color: var(--blue); }
+.copy:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--fg-dim);
+}
+pre code { font-family: inherit; }
+.tok-c { color: var(--muted); font-style: italic; }
+.tok-k { color: var(--purple); }
+.tok-s { color: var(--green); }
+.tok-f { color: var(--blue); }
+
+/* ---------- 系统切换 ---------- */
+.tabs-buttons { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.tabbtn {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.tabbtn[aria-selected="true"] {
+  color: var(--bg-deep);
+  background: var(--blue);
+  border-color: var(--blue);
+  font-weight: 700;
+}
+.tabbtn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.panel[hidden] { display: none; }
+.note {
+  border-left: 3px solid var(--orange);
+  background: rgba(224, 175, 104, 0.07);
+  padding: 12px 16px;
+  border-radius: 0 8px 8px 0;
+  color: var(--fg-dim);
+  font-size: 14px;
+  margin: 14px 0;
+}
+.note strong { color: var(--orange); }
+
+/* ---------- 表格 ---------- */
+.table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-x: auto;
+  background: rgba(31, 35, 53, 0.35);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  min-width: 520px;
+}
+th, td {
+  text-align: left;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+th {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+  background: var(--surface);
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: rgba(122, 162, 247, 0.05); }
+td code, p code, li code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--cyan);
+  background: var(--surface-2);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+kbd {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+td .sep { color: var(--muted); font-size: 11px; padding: 0 4px; }
+td:first-child { white-space: nowrap; width: 38%; }
+
+/* ---------- 快捷键筛选 ---------- */
+.filterbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.filterbar label { color: var(--muted); font-size: 13px; }
+#filter {
+  flex: 1 1 240px;
+  min-width: 0;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  padding: 9px 13px;
+}
+#filter:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: transparent; }
+#filter::placeholder { color: var(--muted); }
+#count { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.kmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.kmap-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(31, 35, 53, 0.4);
+  overflow: hidden;
+  min-width: 0;
+}
+.kmap-card h3 {
+  font-size: 14px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.kmap-card h3 span { color: var(--muted); font-weight: 400; }
+.kmap-card table { min-width: 0; font-size: 13.5px; }
+.kmap-card th { display: none; }
+.kmap-card td { padding: 8px 14px; }
+.kmap-card td:first-child { width: 46%; }
+.kmap-card td:last-child { color: var(--fg-dim); }
+.kmap-card tbody tr:hover td { background: rgba(122, 162, 247, 0.05); }
+.kmap-card .muted-note { color: var(--muted); font-size: 12px; padding: 8px 14px; border-top: 1px solid var(--border); }
+
+/* ---------- 文件树 ---------- */
+.filetree {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--fg-dim);
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  overflow-x: auto;
+}
+.filetree .d { color: var(--blue); }
+.filetree .f { color: var(--fg); }
+.filetree .cm { color: var(--muted); }
+
+/* ---------- 两栏布局 ---------- */
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.split > * { min-width: 0; }
+
+/* ---------- 步骤 ---------- */
+.steps { display: grid; gap: 10px; counter-reset: step; }
+.step {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 14px;
+  align-items: start;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: rgba(31, 35, 53, 0.35);
+}
+.step::before {
+  counter-increment: step;
+  content: counter(step);
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  color: var(--blue);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.step b { color: var(--fg); }
+.step p { margin: 2px 0 0; color: var(--fg-dim); font-size: 13.5px; }
+.step > div { min-width: 0; }
+
+/* ---------- FAQ ---------- */
+.faq { display: grid; gap: 10px; }
+details {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(31, 35, 53, 0.35);
+  padding: 0 16px;
+}
+summary {
+  cursor: pointer;
+  padding: 13px 0;
+  color: var(--fg);
+  font-size: 14.5px;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--muted); font-family: var(--font-mono); }
+details[open] summary::after { content: "−"; }
+details p, details ul { color: var(--fg-dim); font-size: 14px; margin: 0 0 14px; }
+details ul { padding-left: 20px; }
+details li { margin-bottom: 6px; }
+
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 0 40px;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+footer code { font-family: var(--font-mono); color: var(--fg-dim); }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .editor { order: 2; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kmap-grid { grid-template-columns: minmax(0, 1fr); }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nav { display: none; }
+  .editor-body { grid-template-columns: 120px minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  .editor-body { grid-template-columns: minmax(0, 1fr); }
+  .tree { display: none; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat b { font-size: 22px; }
+  th, td { padding: 9px 11px; }
+  td:first-child { width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span> nvim / config</div>
+    <nav class="nav" aria-label="页面导航">
+      <a href="#features">功能</a>
+      <a href="#install">安装</a>
+      <a href="#lsp">LSP</a>
+      <a href="#keymaps">快捷键</a>
+      <a href="#ime">中文输入法</a>
+      <a href="#structure">结构</a>
+      <a href="#faq">排查</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ==================== Hero ==================== -->
+  <section class="hero" id="top">
+    <div class="hero-grid">
+      <div>
+        <p class="eyebrow">Neovim 0.12+ · Tokyo Night</p>
+        <h1>贴近 Vim 的<br><span class="accent">现代编辑器</span></h1>
+        <p class="lede">
+          打开任意语言文件自动加载 LSP；Treesitter 高亮、模糊查找、文件树、终端标签、
+          自动补全和中文输入法切换全部就绪。macOS、Linux、Windows 共用同一套键位。
+        </p>
+        <div class="tags">
+          <span class="tag">LSP 自动加载</span>
+          <span class="tag">Treesitter</span>
+          <span class="tag">Telescope</span>
+          <span class="tag">4 个终端标签</span>
+          <span class="tag">自动补全</span>
+          <span class="tag">中文输入法</span>
+          <span class="tag">自动安装依赖</span>
+        </div>
+      </div>
+
+      <div class="editor" aria-hidden="true">
+        <div class="editor-bar">
+          <i></i><i></i><i></i>
+          <span class="editor-title">~/project — nvim</span>
+        </div>
+        <div class="tabs">
+          <div class="tab active">init.lua</div>
+          <div class="tab">lsp.lua</div>
+          <div class="tab">keymaps.lua</div>
+        </div>
+        <div class="editor-body">
+          <div class="tree">
+            <div class="dir"><span class="arrow">▾</span> nvim</div>
+            <div class="dir"><span class="arrow">▾</span> lua</div>
+            <div class="dir"><span class="arrow">▾</span> config</div>
+            <div class="file">options.lua</div>
+            <div class="file">keymaps.lua</div>
+            <div class="file on">ime.lua</div>
+            <div class="dir"><span class="arrow">▾</span> plugins</div>
+            <div class="file">lsp.lua</div>
+            <div class="file">completion.lua</div>
+            <div class="file">terminal.lua</div>
+            <div class="file">init.lua</div>
+          </div>
+          <div class="code">
+            <pre><span class="ln">1</span><span class="c">-- leader：空格，贴近社区惯例</span>
+<span class="ln">2</span><span class="v">vim.g</span>.mapleader = <span class="s">" "</span>
+<span class="ln">3</span><span class="v">vim</span>.loader.<span class="f">enable</span>()
+<span class="ln">4</span>
+<span class="ln">5</span><span class="c">-- 配置按模块拆分，便于维护</span>
+<span class="ln">6</span><span class="f">require</span>(<span class="s">"config.options"</span>)
+<span class="ln">7</span><span class="f">require</span>(<span class="s">"config.ime"</span>)
+<span class="ln">8</span>
+<span class="ln">9</span><span class="c">-- 打开文件即自动启动 LSP</span>
+<span class="ln">10</span><span class="f">require</span>(<span class="s">"lazy"</span>).<span class="f">setup</span>({</pre>
+          </div>
+        </div>
+        <div class="statusline">
+          <span><span class="mode">NORMAL</span> &nbsp;main &nbsp;lua &nbsp;utf-8</span>
+          <span class="hint">空格+? 查看快捷键</span>
+          <span>42:10</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>19</b><span>语言服务器</span></div>
+      <div class="stat"><b>33</b><span>Treesitter 解析器</span></div>
+      <div class="stat"><b>4</b><span>编号终端</span></div>
+      <div class="stat"><b>3</b><span>平台同一键位</span></div>
+    </div>
+  </section>
+
+  <!-- ==================== 功能 ==================== -->
+  <section id="features">
+    <div class="section-head">
+      <p class="eyebrow">Overview</p>
+      <h2>开箱即用的六件事</h2>
+      <p>首次启动会自动安装插件、语言服务器和语法解析器。之后打开文件即可开始写代码。</p>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <div class="icon">LSP</div>
+        <h3>LSP 自动加载</h3>
+        <p>按文件类型自动启用对应语言服务器：跳转定义、查找引用、重命名、代码操作、格式化和诊断。</p>
+      </div>
+      <div class="card">
+        <div class="icon">TS</div>
+        <h3>语法高亮</h3>
+        <p>nvim-treesitter 提供结构化高亮，覆盖 33 种常用语言；Julia、Zig 等可随时追加。</p>
+      </div>
+      <div class="card">
+        <div class="icon">⌕</div>
+        <h3>模糊查找</h3>
+        <p>Ctrl+P 快速打开文件，全局内容搜索、缓冲区、最近文件、符号和命令面板都在 Telescope 中。</p>
+      </div>
+      <div class="card">
+        <div class="icon">▤</div>
+        <h3>文件树与分屏</h3>
+        <p>neo-tree 文件树，Ctrl 加 h/j/k/l 在分屏间移动；窗口拖拽缩放时自动均衡布局。</p>
+      </div>
+      <div class="card">
+        <div class="icon">▸_</div>
+        <h3>终端标签</h3>
+        <p>Ctrl+\ 呼出终端，最多 4 个独立编号终端；支持浮动终端和右侧终端，退出输入用 Esc Esc。</p>
+      </div>
+      <div class="card">
+        <div class="icon">中</div>
+        <h3>中文输入法</h3>
+        <p>普通模式自动切英文，插入模式恢复中文；在终端里不会误切，使用 macism / im-select / fcitx5。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 安装 ==================== -->
+  <section id="install">
+    <div class="section-head">
+      <p class="eyebrow">Setup</p>
+      <h2>只需要装 Neovim，其余自动完成</h2>
+      <p>macOS / Linux 用一行命令即可完成；Windows 安装 Neovim 0.12+ 后把配置目录放进去。插件、LSP、系统工具和字体都会自动补齐。</p>
+    </div>
+
+    <div class="codeblock" style="margin-bottom:18px">
+      <div class="codeblock-header"><span>一键安装 · curl / wget</span><button class="copy" type="button">复制</button></div>
+      <pre><code><span class="tok-c"># 使用 curl</span>
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mark24Code/nvim-config/main/install.sh)"
+
+<span class="tok-c"># 或使用 wget</span>
+bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/main/install.sh)"</code></pre>
+    </div>
+
+    <div class="tabs-buttons" role="tablist" aria-label="安装 Neovim">
+      <button class="tabbtn" role="tab" aria-selected="true" aria-controls="panel-mac" id="tab-mac">macOS</button>
+      <button class="tabbtn" role="tab" aria-selected="false" aria-controls="panel-linux" id="tab-linux">Linux</button>
+      <button class="tabbtn" role="tab" aria-selected="false" aria-controls="panel-win" id="tab-win">Windows</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-mac" aria-labelledby="tab-mac">
+      <div class="codeblock">
+        <div class="codeblock-header"><span>唯一需要手动安装的软件</span><button class="copy" type="button">复制</button></div>
+        <pre><code>brew install neovim
+
+<span class="tok-c"># 已经安装 0.12+ 可跳过，其余依赖由配置自动处理</span></code></pre>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-linux" aria-labelledby="tab-linux" hidden>
+      <div class="codeblock">
+        <div class="codeblock-header"><span>Debian / Ubuntu</span><button class="copy" type="button">复制</button></div>
+        <pre><code>sudo apt install neovim
+
+<span class="tok-c"># 发行版版本低于 0.12 时，使用官方 AppImage 或 GitHub Releases 的 tarball</span></code></pre>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-win" aria-labelledby="tab-win" hidden>
+      <div class="codeblock">
+        <div class="codeblock-header"><span>PowerShell</span><button class="copy" type="button">复制</button></div>
+        <pre><code>winget install Neovim.Neovim
+
+<span class="tok-c"># 配置目录：%LOCALAPPDATA%\nvim</span></code></pre>
+      </div>
+    </div>
+
+    <div class="steps" style="margin-top:20px">
+      <div class="step"><div><b>放入配置目录</b><p>macOS / Linux：<code>~/.config/nvim</code>；Windows：<code>%LOCALAPPDATA%\nvim</code>。整个目录复制过去即可，键位完全一致。</p></div></div>
+      <div class="step"><div><b>直接运行 nvim</b><p>lazy.nvim 会自举安装插件，Mason 会安装 LSP，<code>config/bootstrap.lua</code> 会在后台补齐 tree-sitter、ripgrep、字体和输入法工具。</p></div></div>
+      <div class="step"><div><b>按提示重启一次</b><p>字体安装后，在终端里把字体选为 <code>JetBrainsMono Nerd Font</code>；输入法工具安装后重启 Neovim 生效。然后按 <kbd>空格</kbd><kbd>?</kbd> 打开中文快捷键帮助。</p></div></div>
+    </div>
+
+    <h3 style="margin-top:28px">首次启动自动处理的内容</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">组件</th><th scope="col">安装方式</th></tr></thead>
+        <tbody>
+          <tr><td>lazy.nvim 与全部插件</td><td>自动克隆 lazy.nvim，并安装插件</td></tr>
+          <tr><td>语言服务器（LSP）</td><td>Mason 自动下载并启用</td></tr>
+          <tr><td>tree-sitter CLI 与 33 个解析器</td><td>Homebrew / Mason 自动安装，随后编译解析器</td></tr>
+          <tr><td>ripgrep（全局搜索）</td><td>brew / winget / apt；失败时下载官方二进制</td></tr>
+          <tr><td>JetBrainsMono Nerd Font</td><td>brew cask，或从 Nerd Fonts 官方发布下载</td></tr>
+          <tr><td>macism / im-select</td><td>从官方 GitHub Releases 下载到 <code>~/.local/bin</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><strong>仍需自行准备：</strong>git 用于下载插件和 LSP；C 编译器用于 Treesitter 编译解析器（macOS 的 Xcode Command Line Tools、Linux 的 build-essential、Windows 的 MSVC Build Tools），缺失时启动后会提示命令；Java 的 jdtls 需要 Java 25 并单独安装；Ruby 项目需要先执行 <code>bundle install</code>。</div>
+    <div class="note"><strong>重试与关闭：</strong>失败会写入日志并暂停 6 小时重复尝试，执行 <code>:NvimBootstrap</code> 可立即重查；日志在 <code>stdpath("log")/bootstrap.log</code>。要关闭自动引导，在 <code>init.lua</code> 中设置 <code>vim.g.bootstrap = false</code>。</div>
+  </section>
+
+  <!-- ==================== LSP ==================== -->
+  <section id="lsp">
+    <div class="section-head">
+      <p class="eyebrow">Languages</p>
+      <h2>打开文件，LSP 自己出现</h2>
+      <p>Mason 负责安装，mason-lspconfig 负责在对应文件类型上启用。安装后无需任何手动操作。</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">语言 / 文件</th><th scope="col">语言服务器</th><th scope="col">说明</th></tr></thead>
+        <tbody>
+          <tr><td>Lua / Neovim 配置</td><td><code>lua_ls</code></td><td>识别 <code>vim</code> 全局变量与运行时</td></tr>
+          <tr><td>JavaScript / TypeScript</td><td><code>ts_ls</code></td><td>含 JSX、TSX</td></tr>
+          <tr><td>Python</td><td><code>pyright</code></td><td>基础类型检查，自动搜索虚拟环境</td></tr>
+          <tr><td>Go</td><td><code>gopls</code></td><td>自动导入、静态检查</td></tr>
+          <tr><td>Rust</td><td><code>rust_analyzer</code></td><td>由 Mason 下载官方二进制</td></tr>
+          <tr><td>C / C++</td><td><code>clangd</code></td><td>使用 Xcode / Homebrew LLVM 自带的 clangd</td></tr>
+          <tr><td>Java</td><td><code>jdtls</code></td><td>需单独安装 jdtls 与 Java 25（macOS: <code>brew install jdtls</code>）</td></tr>
+          <tr><td>PHP</td><td><code>intelephense</code></td><td>免费版功能足够日常使用</td></tr>
+          <tr><td>Ruby</td><td><code>ruby_lsp</code></td><td>项目需有 Gemfile，并先执行 bundle install</td></tr>
+                    <tr><td>HTML / CSS</td><td><code>html</code> · <code>cssls</code> · <code>tailwindcss</code> · <code>emmet_ls</code></td><td>前端补全与 Emmet 展开</td></tr>
+          <tr><td>JSON / YAML / TOML</td><td><code>jsonls</code> · <code>yamlls</code></td><td>TOML 由 Treesitter 高亮</td></tr>
+          <tr><td>Shell</td><td><code>bashls</code></td><td>Shell 脚本诊断与补全</td></tr>
+          <tr><td>Docker</td><td><code>dockerls</code></td><td>Dockerfile 补全</td></tr>
+                    <tr><td>SQL</td><td><code>sqls</code></td><td>SQL 语法与补全</td></tr>
+          <tr><td>Markdown</td><td><code>marksman</code></td><td>链接、标题跳转</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="split" style="margin-top:18px">
+      <div>
+        <h3>增加其他语言</h3>
+        <p>先查语言服务器名称，再执行：</p>
+        <div class="codeblock">
+          <div class="codeblock-header"><span>Vim 命令行</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="tok-c">" 安装服务器（例如 Zig）</span>
+:LspInstall zls
+
+<span class="tok-c">" 或打开图形化列表</span>
+:Mason</code></pre>
+        </div>
+        <p>然后把服务器名加入 <code>lua/plugins/lsp.lua</code> 的 <code>ensure_installed</code>，下次换机器时会自动装好。</p>
+      </div>
+      <div>
+        <h3>常用 LSP 操作</h3>
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><td><kbd>g</kbd><kbd>d</kbd></td><td>跳转到定义</td></tr>
+              <tr><td><kbd>K</kbd></td><td>查看文档</td></tr>
+              <tr><td><kbd>空格</kbd><kbd>r</kbd><kbd>n</kbd></td><td>重命名符号</td></tr>
+              <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>a</kbd></td><td>代码操作</td></tr>
+              <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>f</kbd></td><td>格式化代码</td></tr>
+              <tr><td><kbd>[</kbd><kbd>d</kbd> / <kbd>]</kbd><kbd>d</kbd></td><td>上一条 / 下一条诊断</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 快捷键 ==================== -->
+  <section id="keymaps">
+    <div class="section-head">
+      <p class="eyebrow">Cheat sheet</p>
+      <h2>快捷键速查</h2>
+      <p>空格是 leader。<kbd>空格</kbd><kbd>?</kbd> 打开帮助面板，可以直接输入中文模糊搜索（例如“终端”“文件”“重命名”），回车复制按键。原生 Vim 键位全部保留，如 <code>:w</code>、<kbd>Ctrl</kbd>+<kbd>w</kbd> 分屏操作。</p>
+    </div>
+
+    <div class="filterbar">
+      <label for="filter">筛选：</label>
+      <input id="filter" type="search" placeholder="输入功能或按键，例如“终端”“搜索”“gd”" autocomplete="off">
+      <span id="count">共 76 条</span>
+    </div>
+
+    <div class="kmap-grid" id="kmap-grid">
+
+      <div class="kmap-card">
+        <h3>查找 / 搜索 <span>Telescope</span></h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>p</kbd></td><td>快速打开文件</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>f</kbd></td><td>查找文件</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>g</kbd></td><td>全局搜索内容</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>/</kbd></td><td>全局搜索内容</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>w</kbd></td><td>搜索光标下的单词</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>b</kbd></td><td>已打开的缓冲区</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>r</kbd></td><td>最近打开的文件</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>h</kbd></td><td>Vim 帮助</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>d</kbd></td><td>项目诊断列表</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>s</kbd> / <kbd>f</kbd><kbd>S</kbd></td><td>文件符号 / 项目符号</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>c</kbd></td><td>命令面板</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>.</kbd></td><td>继续上次搜索</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>?</kbd></td><td>快捷键帮助面板</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="kmap-card">
+        <h3>文件树 <span>neo-tree</span></h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>空格</kbd><kbd>e</kbd></td><td>显示 / 隐藏文件树</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>E</kbd></td><td>聚焦到文件树</td></tr>
+            <tr><td><kbd>Enter</kbd></td><td>打开文件或目录</td></tr>
+            <tr><td><kbd>a</kbd> / <kbd>d</kbd> / <kbd>r</kbd></td><td>新建 / 删除 / 重命名</td></tr>
+            <tr><td><kbd>?</kbd></td><td>文件树内全部按键</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">光标移动时会自动定位当前文件，外部增删文件会自动刷新。</div>
+      </div>
+
+      <div class="kmap-card">
+        <h3>分屏 / 窗口</h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>空格</kbd><kbd>s</kbd><kbd>v</kbd></td><td>垂直分屏</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>s</kbd><kbd>h</kbd></td><td>水平分屏</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>s</kbd><kbd>c</kbd></td><td>关闭当前分屏</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>s</kbd><kbd>o</kbd></td><td>只保留当前分屏</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>s</kbd><kbd>e</kbd></td><td>均分所有分屏</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd></td><td>在窗口间移动</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>方向键</kbd></td><td>调整窗口大小</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>w</kbd> …</td><td>原生 Vim 窗口命令全部可用</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">拖拽缩放终端窗口时，分屏会自动重新均分。</div>
+      </div>
+
+      <div class="kmap-card">
+        <h3>缓冲区</h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>]</kbd><kbd>b</kbd> / <kbd>[</kbd><kbd>b</kbd></td><td>下一个 / 上一个缓冲区</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>b</kbd><kbd>d</kbd></td><td>关闭当前缓冲区</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>b</kbd><kbd>l</kbd></td><td>列出所有缓冲区</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>b</kbd><kbd>o</kbd></td><td>关闭其他缓冲区</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">顶部标签栏可直接点击切换，类似 VSCode 的编辑器标签。</div>
+      </div>
+
+      <div class="kmap-card">
+        <h3>终端 <span>toggleterm</span></h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>显示 / 隐藏终端</td></tr>
+            <tr><td><kbd>2</kbd><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>打开第 2 个终端（数字前缀通用）</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>t</kbd><kbd>t</kbd></td><td>显示 / 隐藏终端</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>t</kbd><kbd>1</kbd>~<kbd>4</kbd></td><td>打开第 1~4 个编号终端</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>t</kbd><kbd>f</kbd></td><td>浮动终端</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>t</kbd><kbd>v</kbd></td><td>右侧终端</td></tr>
+            <tr><td><kbd>Esc</kbd><kbd>Esc</kbd></td><td>从终端输入模式回到普通模式</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd></td><td>从终端切到其他窗口</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">每个编号的终端相互独立，类似 VSCode 的终端标签页。编辑器与终端切换：<kbd>Ctrl</kbd>+<kbd>j</kbd> 进入下方终端，终端里 <kbd>Ctrl</kbd>+<kbd>k</kbd> 回到编辑器；<kbd>Esc</kbd><kbd>Esc</kbd> 回到普通模式。</div>
+      </div>
+
+      <div class="kmap-card">
+        <h3>代码 / LSP</h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>g</kbd><kbd>d</kbd> / <kbd>g</kbd><kbd>D</kbd></td><td>跳转到定义 / 声明</td></tr>
+            <tr><td><kbd>g</kbd><kbd>r</kbd><kbd>i</kbd></td><td>跳转到实现（Neovim 原生）</td></tr>
+            <tr><td><kbd>K</kbd></td><td>查看文档</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>r</kbd><kbd>n</kbd></td><td>重命名符号</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>a</kbd></td><td>代码操作</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>f</kbd></td><td>格式化代码</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>d</kbd></td><td>查看当前行诊断</td></tr>
+            <tr><td><kbd>[</kbd><kbd>d</kbd> / <kbd>]</kbd><kbd>d</kbd></td><td>上一条 / 下一条诊断</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="kmap-card">
+        <h3>Git <span>gitsigns</span></h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>]</kbd><kbd>h</kbd> / <kbd>[</kbd><kbd>h</kbd></td><td>下一个 / 上一个改动</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>g</kbd><kbd>p</kbd></td><td>预览当前改动</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>g</kbd><kbd>b</kbd></td><td>查看当前行 Git 记录</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>g</kbd><kbd>r</kbd></td><td>还原当前改动</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>g</kbd><kbd>d</kbd></td><td>与 Git 版本对比</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="kmap-card">
+        <h3>编辑与保存</h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>空格</kbd><kbd>w</kbd> / <kbd>W</kbd></td><td>保存 / 保存全部</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>q</kbd> / <kbd>Q</kbd></td><td>退出 / 强制退出全部</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>清除搜索高亮</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>z</kbd></td><td>切换拼写检查</td></tr>
+            <tr><td><kbd>F1</kbd></td><td>打开 Vim 帮助</td></tr>
+            <tr><td><kbd>v</kbd> 后 <kbd>J</kbd> / <kbd>K</kbd></td><td>选中行下移 / 上移</td></tr>
+            <tr><td><kbd>v</kbd> 后 <kbd>&lt;</kbd> / <kbd>&gt;</kbd></td><td>缩进并保持选择</td></tr>
+            <tr><td><kbd>g</kbd><kbd>c</kbd><kbd>c</kbd> / <kbd>g</kbd><kbd>c</kbd></td><td>注释当前行 / 选区</td></tr>
+            <tr><td><kbd>n</kbd> / <kbd>N</kbd></td><td>下一个 / 上一个匹配（居中）</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>d</kbd> / <kbd>u</kbd></td><td>翻页（居中）</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="kmap-card">
+        <h3>自动补全</h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>Enter</kbd></td><td>确认选中的补全项</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>n</kbd> / <kbd>p</kbd></td><td>下一个 / 上一个候选</td></tr>
+            <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd></td><td>菜单中切换候选；否则保持原生 Tab</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>空格</kbd></td><td>手动触发补全</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>e</kbd></td><td>关闭补全菜单</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">补全来源：LSP、代码片段、文件路径和当前缓冲区。</div>
+      </div>
+
+      <div class="kmap-card">
+        <h3>管理工具</h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>空格</kbd><kbd>l</kbd></td><td>Lazy 插件管理器</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>M</kbd></td><td>Mason 语言服务器管理器</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>h</kbd></td><td>Neovim 健康检查</td></tr>
+            <tr><td><code>:Lazy sync</code></td><td>安装 / 更新插件</td></tr>
+            <tr><td><code>:TSInstall</code></td><td>安装 Treesitter 解析器</td></tr>
+            <tr><td><code>:LspInstall</code></td><td>安装语言服务器</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="kmap-card">
+        <h3>输入法 <span>自动</span></h3>
+        <table>
+          <tbody>
+            <tr><td>普通模式</td><td>自动切回英文键盘</td></tr>
+            <tr><td>插入模式</td><td>恢复上次使用的中文输入法</td></tr>
+            <tr><td>终端模式</td><td>不切换，保持 shell 输入习惯</td></tr>
+            <tr><td>命令行模式</td><td>离开时自动切回英文</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">无需手动操作；macOS 使用 macism，Windows 使用 im-select.exe。</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 输入法 ==================== -->
+  <section id="ime">
+    <div class="section-head">
+      <p class="eyebrow">Input method</p>
+      <h2>中文输入法跟上模式切换</h2>
+      <p>写注释时用中文，回到普通模式后按键会变成英文命令。整个过程无需手动切换输入法。</p>
+    </div>
+
+    <div class="split">
+      <div>
+        <div class="steps">
+          <div class="step"><div><b>离开插入模式</b><p>记住当前输入法，并切换到英文键盘，保证 <kbd>j</kbd>、<kbd>k</kbd>、<code>:w</code> 等命令立即可用。</p></div></div>
+          <div class="step"><div><b>再次进入插入模式</b><p>恢复刚才的中文输入法，继续输入中文，无需按 Caps Lock 或 Ctrl+Space。</p></div></div>
+          <div class="step"><div><b>终端缓冲区例外</b><p>在 toggleterm 里不会自动切换，避免输入 shell 命令时变成中文。</p></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="codeblock">
+          <div class="codeblock-header"><span>macOS · 已验证</span><button class="copy" type="button">复制</button></div>
+          <pre><code><span class="tok-c"># 读取当前输入法</span>
+macism
+<span class="tok-c"># → com.apple.keylayout.ABC</span>
+
+<span class="tok-c"># 切换到鼠须管</span>
+macism im.rime.inputmethod.Squirrel.Hans</code></pre>
+        </div>
+        <p style="color:var(--fg-dim);font-size:14px">
+          Windows 使用 <code>im-select.exe</code>，Linux 自动识别 <code>fcitx5-remote</code> 或 <code>ibus</code>。
+          没有安装切换工具时，这部分会自动跳过，不影响编辑器其他功能。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 结构 ==================== -->
+  <section id="structure">
+    <div class="section-head">
+      <p class="eyebrow">Structure</p>
+      <h2>配置按职责拆分</h2>
+      <p>每个文件只做一件事，想改哪部分就打开哪个文件，不需要在几百行里翻找。</p>
+    </div>
+
+    <div class="split">
+      <div class="filetree">
+<span class="d">~/.config/nvim/</span>
+├── <span class="f">init.lua</span>            <span class="cm">入口、leader、lazy 引导</span>
+├── lua/
+│   ├── config/
+│   │   ├── <span class="f">options.lua</span>     <span class="cm">行号、缩进、剪贴板等</span>
+│   │   ├── <span class="f">autocmds.lua</span>    <span class="cm">缩放自适应、按语言缩进</span>
+│   │   ├── <span class="f">keymaps.lua</span>     <span class="cm">全局快捷键</span>
+│   │   └── <span class="f">ime.lua</span>         <span class="cm">中文输入法自动切换</span>
+│   └── plugins/
+│       ├── <span class="f">colorscheme.lua</span> <span class="cm">Tokyo Night</span>
+│       ├── <span class="f">ui.lua</span>          <span class="cm">状态栏、标签栏、which-key</span>
+│       ├── <span class="f">editor.lua</span>      <span class="cm">Git 标记、注释、括号</span>
+│       ├── <span class="f">treesitter.lua</span>  <span class="cm">语法高亮</span>
+│       ├── <span class="f">lsp.lua</span>         <span class="cm">语言服务器与 Mason</span>
+│       ├── <span class="f">completion.lua</span>  <span class="cm">nvim-cmp 自动补全</span>
+│       ├── <span class="f">telescope.lua</span>   <span class="cm">模糊查找</span>
+│       ├── <span class="f">filetree.lua</span>    <span class="cm">neo-tree 文件树</span>
+│       └── <span class="f">terminal.lua</span>    <span class="cm">toggleterm 终端</span>
+      </div>
+      <div>
+        <h3>几个可以马上改的地方</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">想改什么</th><th scope="col">文件</th></tr></thead>
+            <tbody>
+              <tr><td>默认缩进宽度</td><td><code>config/options.lua</code></td></tr>
+              <tr><td>主题风格</td><td><code>plugins/colorscheme.lua</code></td></tr>
+              <tr><td>新增快捷键</td><td><code>config/keymaps.lua</code></td></tr>
+              <tr><td>增删语言服务器</td><td><code>plugins/lsp.lua</code></td></tr>
+              <tr><td>终端数量 / 位置</td><td><code>plugins/terminal.lua</code></td></tr>
+              <tr><td>文件树宽度</td><td><code>plugins/filetree.lua</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:14px;color:var(--fg-dim);font-size:14px">
+          所有注释均为简体中文。键位统一使用 <kbd>空格</kbd> leader 和 <kbd>Ctrl</kbd> 组合，三平台无需重新记忆。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 排查 ==================== -->
+  <section id="faq">
+    <div class="section-head">
+      <p class="eyebrow">Troubleshooting</p>
+      <h2>常见问题</h2>
+      <p>遇到问题先执行 <code>:checkhealth</code>，再按下面的条目排查。</p>
+    </div>
+
+    <div class="faq">
+      <details>
+        <summary>如何在终端和编辑器之间切换焦点？</summary>
+        <ul>
+          <li>编辑器 → 终端：<code>&lt;C-\&gt;</code> 打开终端，光标直接在终端里；终端已打开时按 <kbd>Ctrl</kbd>+<kbd>j</kbd> 跳到下方终端窗口。</li>
+          <li>终端 → 编辑器：在终端输入状态按 <kbd>Ctrl</kbd>+<kbd>k</kbd> 直接跳回上方编辑器；或先按 <kbd>Esc</kbd><kbd>Esc</kbd> 回到普通模式再切换。</li>
+          <li>任意方向：<kbd>Ctrl</kbd>+<kbd>h</kbd><kbd>j</kbd><kbd>k</kbd><kbd>l</kbd>，与编辑器分屏一致。</li>
+          <li>隐藏终端并回到编辑器：<kbd>Esc</kbd><kbd>Esc</kbd> 后按 <code>&lt;C-\&gt;</code>。</li>
+        </ul>
+      </details>
+      <details open>
+        <summary>首次启动很慢，或者在下载很多东西</summary>
+        <p>这是正常的。lazy.nvim 会安装插件，Mason 会安装语言服务器，Treesitter 会下载并编译解析器，系统引导还会安装 tree-sitter CLI、ripgrep、Nerd Font 和输入法工具。安装完成后会持久保存，后续启动只需一两秒。</p>
+        <p>想查看或重试系统依赖：执行 <code>:NvimBootstrap</code>，日志在 <code>stdpath("log")/bootstrap.log</code>。</p>
+        <p>网络较慢时，可以在 <code>:Lazy</code> 和 <code>:Mason</code> 中查看进度。npm 已设置为国内镜像。</p>
+      </details>
+      <details>
+        <summary>文件树或状态栏的图标显示成方块</summary>
+        <ul>
+          <li>安装 Nerd Font：本机已安装 JetBrainsMono Nerd Font。</li>
+          <li>在终端设置里把字体改成 <code>JetBrainsMono Nerd Font</code>。</li>
+          <li>如果仍显示方块，重启终端让字体缓存生效。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>打开文件后 LSP 没有启动</summary>
+        <ul>
+          <li>执行 <code>:Mason</code> 确认对应服务器已经安装。</li>
+          <li>执行 <code>:checkhealth lsp</code> 查看报错。</li>
+          <li>Java 需要本机 Java 17+；Ruby 项目需要 Gemfile 并先执行 <code>bundle install</code>。</li>
+          <li>新装服务器后重新打开文件即可。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>语法高亮没有生效</summary>
+        <ul>
+          <li>执行 <code>:TSInstall &lt;语言&gt;</code> 补装解析器。</li>
+          <li>确认 <code>tree-sitter</code> 命令可用，版本不低于 0.26.1：<code>tree-sitter --version</code>。</li>
+          <li>本机需要 C 编译器（macOS 安装 Xcode Command Line Tools）。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>全局搜索提示找不到 rg</summary>
+        <p>Telescope 的全局搜索依赖 ripgrep。安装：<code>brew install ripgrep</code> / <code>apt install ripgrep</code> / <code>winget install BurntSushi.ripgrep.MSVC</code>。</p>
+      </details>
+      <details>
+        <summary>中文输入法没有自动切换</summary>
+        <ul>
+          <li>在终端执行 <code>macism</code> 看能否输出当前输入法。</li>
+          <li>macOS 安装：<code>brew install laishulu/homebrew/macism</code>。</li>
+          <li>Windows 需要 <code>im-select.exe</code> 在 PATH 中。</li>
+          <li>Linux 需要 <code>fcitx5-remote</code> 或 <code>ibus</code>。</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Linux 下剪贴板不能用</summary>
+        <p>X11 安装 <code>xclip</code>，Wayland 安装 <code>wl-clipboard</code>。配置已启用 <code>clipboard=unnamedplus</code>。</p>
+      </details>
+      <details>
+        <summary>想恢复成原来的 Neovim 配置</summary>
+        <p>本配置没有修改系统 Neovim。删掉或重命名 <code>~/.config/nvim</code> 即可恢复默认；插件数据在 <code>~/.local/share/nvim</code>，可按需清理。</p>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <span>配置文件：<code>~/.config/nvim</code></span>
+    <span>Tokyo Night · Neovim 0.12+ · 2026-12-14</span>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- 系统切换 ----------
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tabbtn"));
+  function selectTab(btn) {
+    tabs.forEach(function (t) {
+      var panel = document.getElementById(t.getAttribute("aria-controls"));
+      var on = t === btn;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      if (panel) panel.hidden = !on;
+    });
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () { selectTab(t); });
+  });
+
+  // ---------- 复制按钮 ----------
+  Array.prototype.forEach.call(document.querySelectorAll(".copy"), function (btn) {
+    btn.addEventListener("click", function () {
+      var block = btn.closest(".codeblock");
+      var code = block ? block.querySelector("pre code") : null;
+      if (!code) return;
+      var text = code.innerText;
+      var done = function () {
+        btn.textContent = "已复制";
+        setTimeout(function () { btn.textContent = "复制"; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () {
+          selectCode(code);
+          btn.textContent = "已选中";
+          setTimeout(function () { btn.textContent = "复制"; }, 1500);
+        });
+      } else {
+        selectCode(code);
+        btn.textContent = "已选中";
+        setTimeout(function () { btn.textContent = "复制"; }, 1500);
+      }
+    });
+  });
+
+  function selectCode(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  // ---------- 快捷键筛选 ----------
+  var input = document.getElementById("filter");
+  var count = document.getElementById("count");
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".kmap-card"));
+  var total = 0;
+
+  cards.forEach(function (card) {
+    total += card.querySelectorAll("tbody tr").length;
+  });
+  count.textContent = "共 " + total + " 条";
+
+  function filterRows() {
+    var q = input.value.trim().toLowerCase();
+    var visible = 0;
+
+    cards.forEach(function (card) {
+      var rows = Array.prototype.slice.call(card.querySelectorAll("tbody tr"));
+      var cardVisible = false;
+
+      rows.forEach(function (row) {
+        var match = q === "" || row.textContent.toLowerCase().indexOf(q) !== -1;
+        row.hidden = !match;
+        if (match) { cardVisible = true; visible++; }
+      });
+
+      card.hidden = !cardVisible;
+    });
+
+    count.textContent = q === "" ? "共 " + total + " 条" : "匹配 " + visible + " / " + total + " 条";
+  }
+
+  input.addEventListener("input", filterRows);
+})();
+</script>
+
+</body>
+</html>
