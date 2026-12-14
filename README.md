@@ -36,7 +36,8 @@ git clone https://github.com/Mark24Code/nvim-config.git ~/.config/nvim
 - 语言服务器（Mason）
 - tree-sitter CLI 与 33 个解析器
 - ripgrep（全局搜索）
-- JetBrainsMono Nerd Font
+- lazygit（Git 浮窗界面）
+- Hack Nerd Font
 - 中文输入法切换工具（macOS macism / Windows im-select）
 
 还需要 git（下载插件和 LSP）与 C 编译器（Treesitter 编译解析器）；macOS 的 Xcode Command Line Tools 通常同时提供两者。
@@ -65,7 +66,7 @@ nvim
 ```
 
 - 自动安装插件、LSP、tree-sitter、ripgrep、字体和输入法工具。
-- 字体安装后请在终端里选择 `JetBrainsMono Nerd Font`；输入法工具安装后重启一次 Neovim。
+- 字体安装后请在终端里选择 `Hack Nerd Font`；输入法工具安装后重启一次 Neovim。
 - 安装失败可执行 `:NvimBootstrap` 重试，日志在 `stdpath("log")/bootstrap.log`。
 - 关闭自动引导：在 `init.lua` 中设置 `vim.g.bootstrap = false`。
 - Java 的 jdtls 需要 Java 25 并单独安装；Ruby 项目需要先执行 `bundle install`。
@@ -78,6 +79,7 @@ nvim
 - **终端 → 编辑器**：在终端输入状态按 `Ctrl+k` 直接跳回上方编辑器；或按 `Esc Esc` 回到普通模式后再按 `Ctrl+k`。
 - **任意方向**：`Ctrl+h/j/k/l` 在窗口之间移动，与编辑器分屏一致。
 - **隐藏终端回编辑器**：`Esc Esc` 后按 `<C-\>`。
+- **打开 Lazygit**：`空格 g g` 在浮窗中打开，按 `q` 退出。
 
 ## 键位约定
 
@@ -93,6 +95,7 @@ nvim
 | `<C-p>` | 快速打开文件（类似 VSCode Ctrl+P） |
 | `<leader>ff` / `<leader>fg` | 查找文件 / 全局搜索 |
 | `<leader>e` | 显示或隐藏文件树 |
+| `<leader>gg` | 打开 Lazygit（浮窗） |
 | `<C-\>` | 显示或隐藏终端；`2<C-\>` 打开第 2 个终端 |
 | `<leader>t1` ~ `<leader>t4` | 打开对应编号的终端 |
 | `<leader>sv` / `<leader>sh` | 垂直 / 水平分屏 |
@@ -103,7 +106,7 @@ nvim
 | `<leader>ut` | 切换主题（支持中文搜索） |
 | `<leader>l` / `<leader>M` | Lazy 插件管理 / Mason 工具管理 |
 
-完整的 78 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+完整的 79 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
 
 ## 主题
 
@@ -123,6 +126,14 @@ nvim
 直接切换：`:Theme gruvbox`、`:Theme catppuccin-latte`。
 
 主题会同时更新 Neovim 界面和内置 `:terminal` 的 16 色 ANSI 调色板（参考 Omarchy 的 `colors.toml`）。已经打开的终端需要重新打开才会应用新配色；宿主终端（iTerm、Ghostty 等）自己的主题不受影响。选择保存在 `stdpath("state")/theme`。
+
+## LSP 中文
+
+- `lua_ls`：诊断和悬停文档使用简体中文（`--locale=zh-cn`）
+- `ts_ls`：TypeScript / JavaScript / TSX / JSX 诊断使用简体中文（`init_options.locale = "zh-CN"`）
+- 其他服务器（pyright、gopls、rust_analyzer、clangd 等）目前只有英文诊断
+
+`.tsx` / `.jsx` 会自动识别为 `typescriptreact` / `javascriptreact`，由 ts_ls 提供 JSX 补全和诊断，treesitter 与 emmet 负责高亮和标签补全。独立 TSX 文件若没有 React 类型，会提示缺少 `@types/react`；在 React 项目里安装依赖后即可消失。
 
 ## 中文输入法
 
@@ -179,7 +190,7 @@ nvim
 - `:checkhealth lsp`：LSP 状态
 - `:Mason`：查看语言服务器安装情况
 - `:Lazy`：查看插件状态
-- 图标显示为方块：在终端里把字体换成 `JetBrainsMono Nerd Font`
+- 图标显示为方块：在终端里把字体换成 `Hack Nerd Font`
 - 全局搜索报错：安装 `ripgrep`
 
 ## 说明

@@ -2,6 +2,7 @@
 -- 终端：toggleterm
 --
 --   <C-\>        显示 / 隐藏终端（数字 + <C-\> 切换到对应编号的终端）
+--   <leader>gg   打开 Lazygit（浮动终端）
 --   <leader>t1~4 快速打开第 1~4 个终端（类似标签页）
 --   <leader>tt   显示 / 隐藏终端
 --   <leader>tf   浮动终端
@@ -9,6 +10,26 @@
 --
 -- 终端内：<Esc><Esc> 回到普通模式，Ctrl+h/j/k/l 切换到其他窗口
 -- ============================================================
+local lazygit_term
+
+local function open_lazygit()
+  if vim.fn.executable("lazygit") ~= 1 then
+    vim.notify("未找到 lazygit：执行 :NvimBootstrap 或 brew install lazygit", vim.log.levels.WARN)
+    return
+  end
+  local Terminal = require("toggleterm.terminal").Terminal
+  if not lazygit_term then
+    lazygit_term = Terminal:new({
+      cmd = "lazygit",
+      direction = "float",
+      close_on_exit = true,
+      start_in_insert = true,
+      float_opts = { border = "rounded", winblend = 0 },
+    })
+  end
+  lazygit_term:toggle()
+end
+
 return {
   {
     "akinsho/toggleterm.nvim",
@@ -23,6 +44,7 @@ return {
         end,
         desc = "终端（显示/隐藏，数字前缀切换编号）",
       },
+      { "<leader>gg", open_lazygit, desc = "打开 Lazygit（浮窗）" },
       { "<leader>tt", "<cmd>ToggleTerm<cr>", desc = "终端（显示/隐藏）" },
       { "<leader>tf", "<cmd>ToggleTerm direction=float<cr>", desc = "浮动终端" },
       { "<leader>tv", "<cmd>ToggleTerm direction=vertical size=60<cr>", desc = "右侧终端" },

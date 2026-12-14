@@ -4,6 +4,11 @@
 -- Mason 会在首次启动时自动安装下面列出的语言服务器。
 -- 装好后，打开对应类型的文件即自动启用，无需手动操作。
 --
+-- 中文本地化：
+--   lua_ls  通过 --locale=zh-cn 显示中文诊断和文档
+--   ts_ls   通过 init_options.locale = "zh-CN" 显示中文诊断
+--   pyright、gopls、rust_analyzer、clangd 等目前只有英文诊断
+--
 -- 想添加其他语言时：
 --   1. 执行 :LspInstall <服务器名>，或 :Mason 搜索安装
 --   2. 在本文件 ensure_installed 中补上名字
@@ -59,8 +64,9 @@ return {
       vim.lsp.config("*", { capabilities = capabilities })
 
       -- ---------------- 各语言服务器配置 ----------------
-      -- Lua：识别 Neovim 的 vim 全局变量
+      -- Lua：识别 Neovim 的 vim 全局变量；诊断/文档使用简体中文
       vim.lsp.config("lua_ls", {
+        cmd = { "lua-language-server", "--locale=zh-cn" },
         settings = {
           Lua = {
             runtime = { version = "LuaJIT" },
@@ -150,9 +156,11 @@ return {
         vim.lsp.enable("jdtls")
       end
 
-      -- TypeScript / JavaScript
+      -- TypeScript / JavaScript / TSX / JSX：诊断信息使用简体中文
+      -- typescript-language-server 会把 locale 传给 tsserver
       vim.lsp.config("ts_ls", {
-        init_options = { hostInfo = "neovim" },
+        filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
+        init_options = { hostInfo = "neovim", locale = "zh-CN" },
       })
 
       -- ---------------- LSP 快捷键 ----------------

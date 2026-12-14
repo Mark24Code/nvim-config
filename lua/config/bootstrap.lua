@@ -296,6 +296,21 @@ local function install_ripgrep(cb)
 end
 
 --------------------------------------------------------------------------
+-- lazygit
+--------------------------------------------------------------------------
+local function install_lazygit(cb)
+  if vim.fn.executable("lazygit") == 1 then
+    return cb(true)
+  end
+  if is_mac and vim.fn.executable("brew") == 1 then
+    return brew_install("lazygit", false, cb)
+  elseif is_win then
+    return winget_install("JesseDuffield.lazygit", cb)
+  end
+  linux_install("lazygit", cb)
+end
+
+--------------------------------------------------------------------------
 -- tree-sitter CLI
 --------------------------------------------------------------------------
 local function mason_install(name, cb)
@@ -344,17 +359,17 @@ end
 --------------------------------------------------------------------------
 local function font_installed()
   if is_mac then
-    return #vim.fn.glob((vim.env.HOME or "") .. "/Library/Fonts/JetBrainsMonoNerdFont*", false, true) > 0
-      or #vim.fn.glob("/Library/Fonts/JetBrainsMonoNerdFont*", false, true) > 0
+    return #vim.fn.glob((vim.env.HOME or "") .. "/Library/Fonts/HackNerdFont*", false, true) > 0
+      or #vim.fn.glob("/Library/Fonts/HackNerdFont*", false, true) > 0
   elseif is_linux then
-    if #vim.fn.glob((vim.env.HOME or "") .. "/.local/share/fonts/JetBrainsMonoNerdFont*", false, true) > 0 then
+    if #vim.fn.glob((vim.env.HOME or "") .. "/.local/share/fonts/HackNerdFont*", false, true) > 0 then
       return true
     end
-    local out = vim.fn.system("fc-list 2>/dev/null | grep -i 'JetBrainsMono Nerd'")
+    local out = vim.fn.system("fc-list 2>/dev/null | grep -i 'Hack Nerd'")
     return out ~= nil and out ~= ""
   elseif is_win then
     return #vim.fn.glob(
-      (vim.env.LOCALAPPDATA or "") .. "/Microsoft/Windows/Fonts/JetBrainsMonoNerdFont*",
+      (vim.env.LOCALAPPDATA or "") .. "/Microsoft/Windows/Fonts/HackNerdFont*",
       false,
       true
     ) > 0
@@ -365,8 +380,8 @@ end
 local function download_nerd_font(dest_dir, cb)
   local tmp = vim.fn.tempname()
   vim.fn.mkdir(tmp, "p")
-  local zip = tmp .. "/JetBrainsMono.zip"
-  download("https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.zip", zip, function(ok)
+  local zip = tmp .. "/Hack.zip"
+  download("https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Hack.zip", zip, function(ok)
     if not ok then
       return cb(false)
     end
@@ -394,7 +409,7 @@ local function install_font(cb)
   if is_mac then
     local font_dir = (vim.env.HOME or "") .. "/Library/Fonts"
     if vim.fn.executable("brew") == 1 then
-      return brew_install("font-jetbrains-mono-nerd-font", true, function(ok)
+      return brew_install("font-hack-nerd-font", true, function(ok)
         if ok then
           return cb(true)
         end
@@ -404,10 +419,10 @@ local function install_font(cb)
     return download_nerd_font(font_dir, cb)
   elseif is_win then
     -- 尽力而为：部分 winget 源提供 Nerd Font 包
-    return winget_install("DEVCOM.JetBrainsMonoNerdFont", cb)
+    return winget_install("DEVCOM.HackNerdFont", cb)
   end
 
-  return download_nerd_font((vim.env.HOME or "") .. "/.local/share/fonts/JetBrainsMonoNerdFont", cb)
+  return download_nerd_font((vim.env.HOME or "") .. "/.local/share/fonts/HackNerdFont", cb)
 end
 
 --------------------------------------------------------------------------
@@ -472,7 +487,11 @@ local function build_tasks(force)
     return vim.fn.executable("rg") == 1
   end, install_ripgrep, "ripgrep 已安装")
 
-  add("font", font_installed, install_font, "Nerd Font 已安装；请重启终端并选择 JetBrainsMono Nerd Font")
+  add("lazygit", function()
+    return vim.fn.executable("lazygit") == 1
+  end, install_lazygit, "lazygit 已安装")
+
+  add("font", font_installed, install_font, "Hack Nerd Font 已安装；请重启终端并选择 Hack Nerd Font")
 
   if is_mac then
     add("macism", function()
@@ -583,7 +602,7 @@ function M.setup()
   check_environment()
 
   vim.api.nvim_create_user_command("NvimBootstrap", function()
-    for _, name in ipairs({ "tree-sitter", "ripgrep", "font", "macism", "im-select" }) do
+    for _, name in ipairs({ "tree-sitter", "ripgrep", "lazygit", "font", "macism", "im-select" }) do
       clear_failed(name)
     end
     M.run(true)

@@ -29,7 +29,7 @@
 
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas,
+  --font-mono: "Hack Nerd Font", "Hack", "JetBrains Mono", "SFMono-Regular", "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
   --maxw: 1120px;
@@ -714,6 +714,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
           <span class="tag">自动补全</span>
           <span class="tag">中文输入法</span>
           <span class="tag">自动安装依赖</span>
+          <span class="tag">Lazygit</span>
         </div>
       </div>
 
@@ -801,7 +802,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
       <div class="card">
         <div class="icon">▸_</div>
         <h3>终端标签</h3>
-        <p>Ctrl+\ 呼出终端，最多 4 个独立编号终端；支持浮动终端和右侧终端，退出输入用 Esc Esc。</p>
+        <p>Ctrl+\ 呼出终端，最多 4 个独立编号终端；支持浮动终端和右侧终端，空格 g g 可嵌入 Lazygit。</p>
       </div>
       <div class="card">
         <div class="icon">中</div>
@@ -929,7 +930,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
     <div class="steps" style="margin-top:20px">
       <div class="step"><div><b>放入配置目录</b><p>macOS / Linux：<code>~/.config/nvim</code>；Windows：<code>%LOCALAPPDATA%\nvim</code>。整个目录复制过去即可，键位完全一致。</p></div></div>
       <div class="step"><div><b>直接运行 nvim</b><p>lazy.nvim 会自举安装插件，Mason 会安装 LSP，<code>config/bootstrap.lua</code> 会在后台补齐 tree-sitter、ripgrep、字体和输入法工具。</p></div></div>
-      <div class="step"><div><b>按提示重启一次</b><p>字体安装后，在终端里把字体选为 <code>JetBrainsMono Nerd Font</code>；输入法工具安装后重启 Neovim 生效。然后按 <kbd>空格</kbd><kbd>?</kbd> 打开中文快捷键帮助。</p></div></div>
+      <div class="step"><div><b>按提示重启一次</b><p>字体安装后，在终端里把字体选为 <code>Hack Nerd Font</code>；输入法工具安装后重启 Neovim 生效。然后按 <kbd>空格</kbd><kbd>?</kbd> 打开中文快捷键帮助。</p></div></div>
     </div>
 
     <h3 style="margin-top:28px">首次启动自动处理的内容</h3>
@@ -941,7 +942,8 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
           <tr><td>语言服务器（LSP）</td><td>Mason 自动下载并启用</td></tr>
           <tr><td>tree-sitter CLI 与 33 个解析器</td><td>Homebrew / Mason 自动安装，随后编译解析器</td></tr>
           <tr><td>ripgrep（全局搜索）</td><td>brew / winget / apt；失败时下载官方二进制</td></tr>
-          <tr><td>JetBrainsMono Nerd Font</td><td>brew cask，或从 Nerd Fonts 官方发布下载</td></tr>
+          <tr><td>lazygit（Git 界面）</td><td>brew / winget / 系统包管理器</td></tr>
+          <tr><td>Hack Nerd Font</td><td>brew cask，或从 Nerd Fonts 官方发布下载</td></tr>
           <tr><td>macism / im-select</td><td>从官方 GitHub Releases 下载到 <code>~/.local/bin</code></td></tr>
         </tbody>
       </table>
@@ -956,14 +958,15 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
       <p class="eyebrow">Languages</p>
       <h2>打开文件，LSP 自己出现</h2>
       <p>Mason 负责安装，mason-lspconfig 负责在对应文件类型上启用。安装后无需任何手动操作。</p>
+      <div class="note" style="margin-top:12px"><strong>中文：</strong>Lua（lua_ls）与 TypeScript/TSX/JSX（ts_ls）已启用简体中文诊断；其他服务器目前只有英文诊断。ts_ls 同时处理 <code>.tsx</code> / <code>.jsx</code>，treesitter 与 emmet 负责高亮和标签补全。</div>
     </div>
 
     <div class="table-wrap">
       <table>
         <thead><tr><th scope="col">语言 / 文件</th><th scope="col">语言服务器</th><th scope="col">说明</th></tr></thead>
         <tbody>
-          <tr><td>Lua / Neovim 配置</td><td><code>lua_ls</code></td><td>识别 <code>vim</code> 全局变量与运行时</td></tr>
-          <tr><td>JavaScript / TypeScript</td><td><code>ts_ls</code></td><td>含 JSX、TSX</td></tr>
+          <tr><td>Lua / Neovim 配置</td><td><code>lua_ls</code></td><td>识别 <code>vim</code> 全局变量；诊断/文档简体中文</td></tr>
+          <tr><td>JavaScript / TypeScript</td><td><code>ts_ls</code></td><td>含 JSX / TSX；诊断简体中文</td></tr>
           <tr><td>Python</td><td><code>pyright</code></td><td>基础类型检查，自动搜索虚拟环境</td></tr>
           <tr><td>Go</td><td><code>gopls</code></td><td>自动导入、静态检查</td></tr>
           <tr><td>Rust</td><td><code>rust_analyzer</code></td><td>由 Mason 下载官方二进制</td></tr>
@@ -1024,7 +1027,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
     <div class="filterbar">
       <label for="filter">筛选：</label>
       <input id="filter" type="search" placeholder="输入功能或按键，例如“终端”“搜索”“gd”" autocomplete="off">
-      <span id="count">共 78 条</span>
+      <span id="count">共 79 条</span>
     </div>
 
     <div class="kmap-grid" id="kmap-grid">
@@ -1098,6 +1101,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
         <h3>终端 <span>toggleterm</span></h3>
         <table>
           <tbody>
+            <tr><td><kbd>空格</kbd><kbd>g</kbd><kbd>g</kbd></td><td>打开 Lazygit（浮窗，q 退出）</td></tr>
             <tr><td><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>显示 / 隐藏终端</td></tr>
             <tr><td><kbd>2</kbd><kbd>Ctrl</kbd>+<kbd>\</kbd></td><td>打开第 2 个终端（数字前缀通用）</td></tr>
             <tr><td><kbd>空格</kbd><kbd>t</kbd><kbd>t</kbd></td><td>显示 / 隐藏终端</td></tr>
@@ -1317,8 +1321,8 @@ macism im.rime.inputmethod.Squirrel.Hans</code></pre>
       <details>
         <summary>文件树或状态栏的图标显示成方块</summary>
         <ul>
-          <li>安装 Nerd Font：本机已安装 JetBrainsMono Nerd Font。</li>
-          <li>在终端设置里把字体改成 <code>JetBrainsMono Nerd Font</code>。</li>
+          <li>安装 Nerd Font：本机已安装 Hack Nerd Font。</li>
+          <li>在终端设置里把字体改成 <code>Hack Nerd Font</code>。</li>
           <li>如果仍显示方块，重启终端让字体缓存生效。</li>
         </ul>
       </details>

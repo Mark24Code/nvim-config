@@ -303,7 +303,7 @@ printf '  Neovim  ：%s\n' "${NVIM_BIN:-nvim}"
 printf '\n'
 printf '接下来运行：nvim\n'
 printf '首次启动会在后台补齐 LSP、Treesitter 解析器、ripgrep、字体和输入法工具。\n'
-printf 'Nerd Font 安装后，请在终端里选择 JetBrainsMono Nerd Font。\n'
+printf 'Nerd Font 安装后，请在终端里选择 Hack Nerd Font。\n'
 printf '需要重试自动安装：在 Neovim 中执行 :NvimBootstrap\n\n'
 
 if [ "$LAUNCH" -eq 1 ]; then
