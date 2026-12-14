@@ -246,7 +246,9 @@ function M.apply(key, opts)
   end
 
   current = theme
-  save(theme.key)
+  if opts.persist ~= false then
+    save(theme.key)
+  end
 
   if not opts.silent then
     vim.notify(("主题：%s（%s）"):format(theme.name, theme.mode == "light" and "浅色" or "深色"))
@@ -279,8 +281,39 @@ function M.picker()
   local actions = require("telescope.actions")
   local action_state = require("telescope.actions.state")
 
+  local original_key = current and current.key or "tokyo-night"
+  local confirmed = false
+  local preview_group = vim.api.nvim_create_augroup("ThemePreview", { clear = true })
+  local timer = (vim.uv or vim.loop).new_timer()
+
+  local current_index = 1
+  for i, theme in ipairs(themes) do
+    if current and theme.key == current.key then
+      current_index = i
+    end
+  end
+
+  local function selected_theme()
+    local entry = action_state.get_selected_entry()
+    return entry and entry.value or nil
+  end
+
+  local function preview_selected()
+    local theme = selected_theme()
+    if theme then
+      M.apply(theme.key, { silent = true, persist = false })
+    end
+  end
+
+  -- 稍微防抖，快速滚动时不会每个条目都重载配色
+  local function schedule_preview()
+    timer:stop()
+    timer:start(60, 0, vim.schedule_wrap(preview_selected))
+  end
+
   local picker = pickers.new({}, {
-    prompt_title = "主题（可输入中文 / 英文搜索）",
+    prompt_title = "主题（移动预览，回车确认，Esc 取消）",
+    default_selection_index = current_index,
     finder = finders.new_table({
       results = themes,
       entry_maker = function(theme)
@@ -295,18 +328,60 @@ function M.picker()
     sorter = config.generic_sorter({}),
     previewer = false,
     layout_config = { width = 0.5, height = 0.6 },
-    attach_mappings = function(prompt_bufnr)
-      actions.select_default:replace(function()
-        local entry = action_state.get_selected_entry()
+    on_complete = {
+      function()
+        schedule_preview()
+      end,
+    },
+    attach_mappings = function(prompt_bufnr, map)
+      local function confirm()
+        local theme = selected_theme()
+        confirmed = true
+        timer:stop()
         actions.close(prompt_bufnr)
-        if entry then
-          M.apply(entry.value.key)
+        if theme then
+          M.apply(theme.key)
+        else
+          -- 没有匹配结果时回车，恢复原主题
+          M.apply(original_key, { silent = true, persist = false })
         end
-      end)
+      end
+      map("i", "<CR>", confirm)
+      map("n", "<CR>", confirm)
       return true
     end,
   })
   picker:find()
+
+  -- 光标移动时实时预览整个界面
+  vim.schedule(function()
+    if picker.results_bufnr and vim.api.nvim_buf_is_valid(picker.results_bufnr) then
+      vim.api.nvim_create_autocmd("CursorMoved", {
+        group = preview_group,
+        buffer = picker.results_bufnr,
+        callback = schedule_preview,
+        desc = "主题实时预览",
+      })
+    end
+
+    -- 关闭时如果没有确认，恢复打开前的主题
+    if picker.results_win and vim.api.nvim_win_is_valid(picker.results_win) then
+      vim.api.nvim_create_autocmd("WinClosed", {
+        group = preview_group,
+        pattern = tostring(picker.results_win),
+        once = true,
+        callback = function()
+          timer:stop()
+          if not confirmed and current and current.key ~= original_key then
+            M.apply(original_key, { silent = true, persist = false })
+          end
+          pcall(vim.api.nvim_del_augroup_by_id, preview_group)
+        end,
+        desc = "取消主题预览并恢复",
+      })
+    end
+  end)
+
   return picker
 end
 
