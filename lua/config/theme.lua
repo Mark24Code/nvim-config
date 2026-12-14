@@ -173,6 +173,43 @@ local themes = {
   },
 }
 
+-- 固定主题顺序，空查询时保持这个顺序
+for i, theme in ipairs(themes) do
+  theme.order = i
+end
+
+-- 主题选择器的搜索评分：
+--   - 连续空格归一化，纯空格不会被当成搜索词
+--   - 中文/英文都支持子串和按字符顺序的模糊匹配
+local function prompt_score(prompt, ordinal, order)
+  prompt = vim.trim((prompt or ""):gsub("%s+", " ")):lower()
+  if prompt == "" then
+    return order or 0
+  end
+
+  local text = (ordinal or ""):lower()
+  local score = 0
+
+  for term in prompt:gmatch("%S+") do
+    local start = text:find(term, 1, true)
+    if start then
+      score = score + math.min(start, 100)
+    else
+      local pos = 1
+      for ch in term:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+        local found = text:find(ch, pos, true)
+        if not found then
+          return -1
+        end
+        pos = found + #ch
+      end
+      score = score + 200
+    end
+  end
+
+  return score
+end
+
 local function save(key)
   local f = io.open(state_file, "w")
   if f then
@@ -277,12 +314,13 @@ function M.picker()
   end
 
   local finders = require("telescope.finders")
-  local config = require("telescope.config").values
+  local sorters = require("telescope.sorters")
   local actions = require("telescope.actions")
   local action_state = require("telescope.actions.state")
 
   local original_key = current and current.key or "tokyo-night"
   local confirmed = false
+  local focused = false
   local preview_group = vim.api.nvim_create_augroup("ThemePreview", { clear = true })
   local timer = (vim.uv or vim.loop).new_timer()
 
@@ -311,6 +349,20 @@ function M.picker()
     timer:start(60, 0, vim.schedule_wrap(preview_selected))
   end
 
+  -- 第一次结果加载后，把高亮定位到当前主题
+  local function focus_current(p)
+    if not p.manager then
+      return
+    end
+    for i = 1, p.manager:num_results() do
+      local entry = p.manager:get_entry(i)
+      if entry and entry.value and entry.value.key == original_key then
+        p:set_selection(p:get_row(i))
+        return
+      end
+    end
+  end
+
   local picker = pickers.new({}, {
     prompt_title = "主题（移动预览，回车确认，Esc 取消）",
     default_selection_index = current_index,
@@ -325,12 +377,23 @@ function M.picker()
         }
       end,
     }),
-    sorter = config.generic_sorter({}),
+    sorter = sorters.new({
+      scoring_function = function(_, prompt, ordinal, entry)
+        local order = entry and entry.value and entry.value.order
+        return prompt_score(prompt, ordinal, order)
+      end,
+    }),
     previewer = false,
     layout_config = { width = 0.5, height = 0.6 },
     on_complete = {
-      function()
-        schedule_preview()
+      function(p)
+        if focused then
+          return
+        end
+        focused = true
+        vim.schedule(function()
+          focus_current(p)
+        end)
       end,
     },
     attach_mappings = function(prompt_bufnr, map)
@@ -346,25 +409,39 @@ function M.picker()
           M.apply(original_key, { silent = true, persist = false })
         end
       end
+
       map("i", "<CR>", confirm)
       map("n", "<CR>", confirm)
+
+      -- 只有明确上下移动候选项时才预览
+      local function move(action)
+        return function()
+          action(prompt_bufnr)
+          schedule_preview()
+        end
+      end
+
+      map("i", "<C-n>", move(actions.move_selection_next))
+      map("i", "<C-j>", move(actions.move_selection_next))
+      map("i", "<Down>", move(actions.move_selection_next))
+      map("i", "<C-p>", move(actions.move_selection_previous))
+      map("i", "<C-k>", move(actions.move_selection_previous))
+      map("i", "<Up>", move(actions.move_selection_previous))
+
+      map("n", "<C-n>", move(actions.move_selection_next))
+      map("n", "j", move(actions.move_selection_next))
+      map("n", "<Down>", move(actions.move_selection_next))
+      map("n", "<C-p>", move(actions.move_selection_previous))
+      map("n", "k", move(actions.move_selection_previous))
+      map("n", "<Up>", move(actions.move_selection_previous))
+
       return true
     end,
   })
   picker:find()
 
-  -- 光标移动时实时预览整个界面
+  -- 关闭时如果没有确认，恢复打开前的主题
   vim.schedule(function()
-    if picker.results_bufnr and vim.api.nvim_buf_is_valid(picker.results_bufnr) then
-      vim.api.nvim_create_autocmd("CursorMoved", {
-        group = preview_group,
-        buffer = picker.results_bufnr,
-        callback = schedule_preview,
-        desc = "主题实时预览",
-      })
-    end
-
-    -- 关闭时如果没有确认，恢复打开前的主题
     if picker.results_win and vim.api.nvim_win_is_valid(picker.results_win) then
       vim.api.nvim_create_autocmd("WinClosed", {
         group = preview_group,
