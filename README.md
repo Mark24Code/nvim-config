@@ -102,13 +102,19 @@ nvim
 | `[d` / `]d` | 上一条 / 下一条诊断 |
 | `<leader>l` / `<leader>M` | Lazy 插件管理 / Mason 工具管理 |
 
-完整的 76 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+完整的 77 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
 
 ## 中文输入法
 
 普通模式自动切回英文键盘，进入插入模式恢复中文输入法；终端缓冲区不切换。
 
-- macOS：`macism`（已安装）
+**第一次怎么输入中文：**
+
+- 在插入模式下用系统输入法快捷键切到中文（macOS 默认 `Ctrl+Space`，或鼠须管自己的切换键），配置会记住这个选择。
+- 也可以随时按 `空格 i` 或执行 `:ImeToggle` 在中文和英文之间手动切换。
+- 如果启动 Neovim 时系统输入法已经是中文，进入插入模式会自动恢复中文。
+
+各平台工具：- macOS：`macism`（已安装）
 - Windows：`im-select.exe`（需放入 PATH）
 - Linux：`fcitx5-remote` 或 `ibus`（自动识别）
 

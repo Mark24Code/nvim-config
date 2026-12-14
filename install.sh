@@ -9,6 +9,7 @@
 #
 # 一行安装：
 #   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Mark24Code/nvim-config/main/install.sh)"
+#   bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/main/install.sh)"
 #
 # 脚本只做四件事：
 #   1. 确保 git 可用

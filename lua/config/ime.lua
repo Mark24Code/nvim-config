@@ -117,4 +117,65 @@ vim.api.nvim_create_autocmd({ "InsertLeave", "CmdlineLeave" }, {
   desc = "离开插入模式时切回英文输入法",
 })
 
+-- macOS：从系统已启用的输入源里找一个中文输入法
+local function detect_chinese_im()
+  if not is_mac then
+    return nil
+  end
+  local out = vim.fn.system({ "defaults", "read", "com.apple.HIToolbox", "AppleEnabledInputSources" })
+  if vim.v.shell_error ~= 0 then
+    return nil
+  end
+  for id in out:gmatch('"Input Mode"%s*=%s*"([^"]+)"') do
+    local lower = id:lower()
+    if
+      lower:match("scim")
+      or lower:match("squirrel")
+      or lower:match("rime")
+      or lower:match("pinyin")
+      or lower:match("hanin")
+      or lower:match("cangjie")
+      or lower:match("zhuyin")
+      or lower:match("wubi")
+      or lower:match("stroke")
+    then
+      return id
+    end
+  end
+  return nil
+end
+
+-- 手动切换中文 / 英文输入法（<leader>i 或 :ImeToggle）
+function M.toggle()
+  local current = get_current()
+  if not current then
+    vim.notify("无法读取当前输入法，请确认 macism / im-select 已安装", vim.log.levels.WARN)
+    return
+  end
+
+  if current == backend.default then
+    local target = saved_im
+    if not target or target == backend.default then
+      target = detect_chinese_im()
+    end
+    if target and target ~= current then
+      saved_im = target
+      set_im(target)
+      vim.notify("输入法：中文（" .. target .. "）")
+    else
+      vim.notify(
+        "请先用系统快捷键切换到中文输入法一次（macOS 默认 Ctrl+Space），之后就可以用 <leader>i 切换",
+        vim.log.levels.WARN
+      )
+    end
+  else
+    saved_im = current
+    set_im(backend.default)
+    vim.notify("输入法：英文")
+  end
+end
+
+vim.keymap.set("n", "<leader>i", M.toggle, { desc = "切换中文 / 英文输入法" })
+vim.api.nvim_create_user_command("ImeToggle", M.toggle, { desc = "切换中文 / 英文输入法" })
+
 return M

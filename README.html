@@ -909,7 +909,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
     <div class="filterbar">
       <label for="filter">筛选：</label>
       <input id="filter" type="search" placeholder="输入功能或按键，例如“终端”“搜索”“gd”" autocomplete="off">
-      <span id="count">共 76 条</span>
+      <span id="count">共 77 条</span>
     </div>
 
     <div class="kmap-grid" id="kmap-grid">
@@ -1075,6 +1075,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
         <h3>输入法 <span>自动</span></h3>
         <table>
           <tbody>
+            <tr><td><kbd>空格</kbd><kbd>i</kbd></td><td>手动切换中文 / 英文输入法</td></tr>
             <tr><td>普通模式</td><td>自动切回英文键盘</td></tr>
             <tr><td>插入模式</td><td>恢复上次使用的中文输入法</td></tr>
             <tr><td>终端模式</td><td>不切换，保持 shell 输入习惯</td></tr>
@@ -1092,14 +1093,15 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
     <div class="section-head">
       <p class="eyebrow">Input method</p>
       <h2>中文输入法跟上模式切换</h2>
-      <p>写注释时用中文，回到普通模式后按键会变成英文命令。整个过程无需手动切换输入法。</p>
+      <p>第一次在插入模式里用系统快捷键切到中文（macOS 默认 <kbd>Ctrl</kbd>+<kbd>Space</kbd>，或鼠须管自己的切换键），配置会记住；之后写注释用中文，回到普通模式自动变英文命令。也可以按 <kbd>空格</kbd><kbd>i</kbd> 或执行 <code>:ImeToggle</code> 手动切换。</p>
     </div>
 
     <div class="split">
       <div>
         <div class="steps">
           <div class="step"><div><b>离开插入模式</b><p>记住当前输入法，并切换到英文键盘，保证 <kbd>j</kbd>、<kbd>k</kbd>、<code>:w</code> 等命令立即可用。</p></div></div>
-          <div class="step"><div><b>再次进入插入模式</b><p>恢复刚才的中文输入法，继续输入中文，无需按 Caps Lock 或 Ctrl+Space。</p></div></div>
+          <div class="step"><div><b>再次进入插入模式</b><p>恢复刚才的中文输入法，继续输入中文；配置会记住上一次的选择。</p></div></div>
+          <div class="step"><div><b>手动切换</b><p>随时按 <kbd>空格</kbd><kbd>i</kbd> 或执行 <code>:ImeToggle</code> 在中文和英文之间切换。</p></div></div>
           <div class="step"><div><b>终端缓冲区例外</b><p>在 toggleterm 里不会自动切换，避免输入 shell 命令时变成中文。</p></div></div>
         </div>
       </div>
