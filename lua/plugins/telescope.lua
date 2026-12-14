@@ -57,8 +57,13 @@ return {
       end
 
       -- 最常用的搜索（类似 VSCode Ctrl+P）
-      set("<C-p>", builtin.find_files, "快速打开文件")
-      set("<leader>ff", builtin.find_files, "查找文件")
+      -- 支持 VSCode 风格：:行号 跳行、@函数 搜索当前文件符号
+      set("<C-p>", function()
+        require("config.quick_open").open()
+      end, "快速打开文件（: 行号、@ 符号）")
+      set("<leader>ff", function()
+        require("config.quick_open").open()
+      end, "查找文件（: 行号、@ 符号）")
       set("<leader>fg", builtin.live_grep, "全局搜索内容")
       set("<leader>/", builtin.live_grep, "全局搜索内容")
       set("<leader>fw", builtin.grep_string, "搜索光标下的单词")

@@ -21,6 +21,7 @@ require("config.options")
 require("config.autocmds")
 require("config.keymaps")
 require("config.ime")
+require("config.reload").setup()
 
 -- ------------------------------------------------------------
 -- lazy.nvim 引导：首次启动自动克隆插件管理器

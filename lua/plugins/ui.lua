@@ -78,7 +78,8 @@ return {
     opts = {
       delay = 300,
       icons = { breadcrumb = "»", separator = "➜", group = "+" },
-      spec = {
+      -- 原生 Vim 键位（g、z、Ctrl-w、文本对象等）用中文说明覆盖默认英文
+      spec = vim.list_extend({
         { "<leader>f", group = "查找 / 搜索" },
         { "<leader>g", group = "Git" },
         { "<leader>b", group = "缓冲区" },
@@ -86,8 +87,14 @@ return {
         { "<leader>t", group = "终端" },
         { "<leader>c", group = "代码（LSP）" },
         { "<leader>u", group = "界面 / 主题" },
-      },
+        { "<leader>r", group = "重新加载" },
+      }, require("config.native_keys").which_key_spec()),
     },
+    config = function(_, opts)
+      require("which-key").setup(opts)
+      -- 书签（' `）和寄存器（"）菜单的中文说明
+      require("config.which_key_zh").setup()
+    end,
   },
 
   -- LSP 加载进度（右下角小窗）

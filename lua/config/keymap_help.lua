@@ -3,6 +3,9 @@
 --
 -- 按 <leader>? 打开，输入中文即可筛选，例如“终端”“搜索”“重命名”。
 -- 回车会把按键序列复制到剪贴板，方便按提示操作。
+--
+-- 面板会列出全部键位：配置和插件的键位（有中文说明的优先显示中文），
+-- 以及原生 Vim 的常用键位（gg、z、文本对象等，统一用中文说明）。
 -- ============================================================
 local M = {}
 
@@ -32,6 +35,10 @@ local curated = {
   { mode = "n", lhs = "ciw", desc = "修改当前单词" },
   { mode = "n", lhs = "diw", desc = "删除当前单词" },
   { mode = "n", lhs = "%", desc = "跳到匹配的括号" },
+  { mode = "n", lhs = "'", desc = "跳到书签所在行" },
+  { mode = "n", lhs = "`", desc = "跳到书签的精确位置" },
+  { mode = "n", lhs = '"', desc = "选择寄存器" },
+  { mode = "i", lhs = "<C-r>", desc = "插入寄存器内容" },
   { mode = "n", lhs = "/", desc = "向下搜索" },
   { mode = "n", lhs = "?", desc = "向上搜索" },
   { mode = "n", lhs = "gg", desc = "跳到文件开头" },
@@ -63,10 +70,6 @@ local curated = {
   { mode = "i", lhs = "<C-Space>", desc = "手动触发补全" },
   { mode = "i", lhs = "<C-e>", desc = "关闭补全菜单" },
 }
-
-local function has_cjk(s)
-  return type(s) == "string" and s:find("[\228-\233]") ~= nil
-end
 
 local function pretty(lhs)
   lhs = lhs:gsub(" ", "空格 ")
@@ -107,6 +110,32 @@ local function chinese_score(prompt, ordinal)
   return score
 end
 
+local function is_plug(m)
+  if type(m.lhs) == "string" and m.lhs:find("<[Pp]lug>", 1, true) then
+    return true
+  end
+  return type(m.rhs) == "string" and m.rhs:find("<[Pp]lug>", 1, true) ~= nil
+end
+
+-- 没有说明时，用命令本身当说明（例如 :brewind）
+local function command_desc(m)
+  local rhs = m.rhs
+  if type(rhs) ~= "string" or rhs == "" then
+    return nil
+  end
+  if rhs:match("^<[Cc]md>") then
+    return nil
+  end
+  rhs = rhs:gsub("^:%s*", ""):gsub("^%s+", ""):gsub("\\<[cC][rR]>$", ""):gsub("<[cC][rR]>$", "")
+  if rhs == "" then
+    return nil
+  end
+  if #rhs > 36 then
+    rhs = rhs:sub(1, 36) .. "…"
+  end
+  return "命令：" .. rhs
+end
+
 local function collect()
   local seen = {}
   local entries = {}
@@ -119,15 +148,20 @@ local function collect()
     end
   end
 
-  -- 本配置和插件里已有中文描述的键位（缓冲区内的 gitsigns / LSP 也会包含）
+  -- 配置和插件里的全部键位（缓冲区内的 gitsigns / LSP 也会包含）
+  -- 没有中文说明的保留插件自己的英文说明，再不行就用命令本身
   for _, mode in ipairs({ "n", "v", "x", "s", "o", "i", "t", "c" }) do
     local maps = vim.api.nvim_get_keymap(mode)
     if vim.api.nvim_buf_is_valid(0) then
       vim.list_extend(maps, vim.api.nvim_buf_get_keymap(0, mode))
     end
     for _, m in ipairs(maps) do
-      if has_cjk(m.desc) then
-        add({ mode = mode, lhs = m.lhs, desc = m.desc, source = "配置 / 插件" })
+      if not is_plug(m) then
+        local desc = m.desc
+        if desc == nil or desc == "" then
+          desc = command_desc(m)
+        end
+        add({ mode = mode, lhs = m.lhs, desc = desc or "（无说明）", source = "配置 / 插件" })
       end
     end
   end
@@ -135,6 +169,11 @@ local function collect()
   -- 原生 Vim 与插件的常用键位
   for _, e in ipairs(curated) do
     e.source = "Vim / 插件"
+    add(e)
+  end
+
+  -- 原生 Vim 键位（gg、z 前缀、文本对象、窗口等），和 which-key 弹窗保持一致
+  for _, e in ipairs(require("config.native_keys").help_entries()) do
     add(e)
   end
 

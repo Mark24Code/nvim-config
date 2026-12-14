@@ -703,7 +703,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
         <p class="eyebrow">Neovim 0.12+ · 默认 Kanagawa</p>
         <h1>贴近 Vim 的<br><span class="accent">现代编辑器</span></h1>
         <p class="lede">
-          打开任意语言文件自动加载 LSP；Treesitter 高亮、模糊查找、文件树、终端标签、
+          打开任意语言文件自动加载 LSP；Treesitter 高亮、模糊查找、搜索替换、文件树、终端标签、
           自动补全和中文输入法切换全部就绪。macOS、Linux、Windows 共用同一套键位。
         </p>
         <div class="tags">
@@ -776,7 +776,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
     <div class="section-head">
       <p class="eyebrow">Overview</p>
       <h2>开箱即用的六件事</h2>
-      <p>首次启动会自动安装插件、语言服务器和语法解析器。之后打开文件即可开始写代码。</p>
+      <p>首次启动会自动安装插件、语言服务器和语法解析器。之后打开文件即可开始写代码。直接运行 <code>nvim</code> 或 <code>nvim .</code> 时会自动打开文件树，按 <kbd>空格</kbd><kbd>e</kbd> 可收起。</p>
     </div>
     <div class="cards">
       <div class="card">
@@ -792,7 +792,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
       <div class="card">
         <div class="icon">⌕</div>
         <h3>模糊查找</h3>
-        <p>Ctrl+P 快速打开文件，全局内容搜索、缓冲区、最近文件、符号和命令面板都在 Telescope 中。</p>
+        <p>Ctrl+P 快速打开文件，输入 <kbd>:</kbd> 跳转到指定行、<kbd>@</kbd> 搜索当前文件的函数；全局内容搜索、缓冲区、最近文件、符号和命令面板都在 Telescope 中。</p>
       </div>
       <div class="card">
         <div class="icon">▤</div>
@@ -1027,7 +1027,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
     <div class="filterbar">
       <label for="filter">筛选：</label>
       <input id="filter" type="search" placeholder="输入功能或按键，例如“终端”“搜索”“gd”" autocomplete="off">
-      <span id="count">共 79 条</span>
+      <span id="count">共 82 条</span>
     </div>
 
     <div class="kmap-grid" id="kmap-grid">
@@ -1036,7 +1036,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
         <h3>查找 / 搜索 <span>Telescope</span></h3>
         <table>
           <tbody>
-            <tr><td><kbd>Ctrl</kbd>+<kbd>p</kbd></td><td>快速打开文件</td></tr>
+            <tr><td><kbd>Ctrl</kbd>+<kbd>p</kbd></td><td>快速打开（输入 <kbd>:</kbd> 行号跳行、<kbd>@</kbd> 搜函数）</td></tr>
             <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>f</kbd></td><td>查找文件</td></tr>
             <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>g</kbd></td><td>全局搜索内容</td></tr>
             <tr><td><kbd>空格</kbd><kbd>/</kbd></td><td>全局搜索内容</td></tr>
@@ -1054,6 +1054,17 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
       </div>
 
       <div class="kmap-card">
+        <h3>搜索替换 <span>grug-far</span></h3>
+        <table>
+          <tbody>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>R</kbd></td><td>项目内搜索替换</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>f</kbd><kbd>W</kbd></td><td>替换光标下的单词</td></tr>
+          </tbody>
+        </table>
+        <div class="muted-note">填好搜索和替换内容后会实时预览 diff，按 <kbd>空格</kbd><kbd>r</kbd> 写入文件，<kbd>空格</kbd><kbd>c</kbd> 关闭窗口。</div>
+      </div>
+
+      <div class="kmap-card">
         <h3>文件树 <span>neo-tree</span></h3>
         <table>
           <tbody>
@@ -1064,7 +1075,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
             <tr><td><kbd>?</kbd></td><td>文件树内全部按键</td></tr>
           </tbody>
         </table>
-        <div class="muted-note">光标移动时会自动定位当前文件，外部增删文件会自动刷新。</div>
+        <div class="muted-note">启动时（<code>nvim</code> 或 <code>nvim .</code>）自动打开；光标移动时自动定位当前文件，外部增删文件会自动刷新。</div>
       </div>
 
       <div class="kmap-card">
@@ -1181,6 +1192,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
         <table>
           <tbody>
             <tr><td><kbd>空格</kbd><kbd>u</kbd><kbd>t</kbd></td><td>切换主题（支持中文搜索）</td></tr>
+            <tr><td><kbd>空格</kbd><kbd>r</kbd><kbd>r</kbd></td><td>重新加载配置（保留已打开的文件）</td></tr>
             <tr><td><kbd>空格</kbd><kbd>l</kbd></td><td>Lazy 插件管理器</td></tr>
             <tr><td><kbd>空格</kbd><kbd>M</kbd></td><td>Mason 语言服务器管理器</td></tr>
             <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>h</kbd></td><td>Neovim 健康检查</td></tr>
@@ -1258,8 +1270,13 @@ macism im.rime.inputmethod.Squirrel.Hans</code></pre>
 ├── lua/
 │   ├── config/
 │   │   ├── <span class="f">options.lua</span>     <span class="cm">行号、缩进、剪贴板等</span>
-│   │   ├── <span class="f">autocmds.lua</span>    <span class="cm">缩放自适应、按语言缩进</span>
+│   │   ├── <span class="f">autocmds.lua</span>    <span class="cm">缩放自适应、按语言缩进、启动打开文件树</span>
 │   │   ├── <span class="f">keymaps.lua</span>     <span class="cm">全局快捷键</span>
+│   │   ├── <span class="f">quick_open.lua</span>  <span class="cm">VSCode 风格快速打开（: 行号、@ 符号）</span>
+│   │   ├── <span class="f">keymap_help.lua</span> <span class="cm">空格 ? 快捷键帮助面板</span>
+│   │   ├── <span class="f">native_keys.lua</span> <span class="cm">原生 Vim 键位中文说明</span>
+│   │   ├── <span class="f">which_key_zh.lua</span> <span class="cm">which-key 菜单中文</span>
+│   │   ├── <span class="f">reload.lua</span>      <span class="cm">重新加载配置（保留会话）</span>
 │   │   └── <span class="f">ime.lua</span>         <span class="cm">中文输入法自动切换</span>
 │   └── plugins/
 │       ├── <span class="f">colorscheme.lua</span> <span class="cm">8 套主题（默认 Kanagawa）</span>
@@ -1269,6 +1286,7 @@ macism im.rime.inputmethod.Squirrel.Hans</code></pre>
 │       ├── <span class="f">lsp.lua</span>         <span class="cm">语言服务器与 Mason</span>
 │       ├── <span class="f">completion.lua</span>  <span class="cm">nvim-cmp 自动补全</span>
 │       ├── <span class="f">telescope.lua</span>   <span class="cm">模糊查找</span>
+│       ├── <span class="f">replace.lua</span>     <span class="cm">搜索替换（grug-far）</span>
 │       ├── <span class="f">filetree.lua</span>    <span class="cm">neo-tree 文件树</span>
 │       └── <span class="f">terminal.lua</span>    <span class="cm">toggleterm 终端</span>
       </div>

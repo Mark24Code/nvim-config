@@ -2,7 +2,7 @@
 
 一套跨平台（macOS / Linux / Windows）、贴近原生 Vim 的 Neovim 配置。
 打开任意语言文件会自动加载对应 LSP，并自带 Treesitter 高亮、模糊查找、
-文件树、终端标签、自动补全和中文输入法切换。
+搜索替换、文件树、终端标签、自动补全和中文输入法切换。
 
 > 图文版说明：用浏览器打开 `~/.config/nvim/README.html`。
 
@@ -66,6 +66,7 @@ nvim
 ```
 
 - 自动安装插件、LSP、tree-sitter、ripgrep、字体和输入法工具。
+- 不指定文件启动（`nvim` 或 `nvim .`）时自动打开文件树，`空格 e` 可以收起。
 - 字体安装后请在终端里选择 `Hack Nerd Font`；输入法工具安装后重启一次 Neovim。
 - 安装失败可执行 `:NvimBootstrap` 重试，日志在 `stdpath("log")/bootstrap.log`。
 - 关闭自动引导：在 `init.lua` 中设置 `vim.g.bootstrap = false`。
@@ -86,14 +87,16 @@ nvim
 - `<leader>` 是 **空格**。
 - 原生 Vim 键位全部保留：`:w`、`<C-w>` 窗口操作、`gd`、`%` 等。
 - 三种平台使用完全相同的键位。
-- 忘记快捷键时按 **`空格 ?`** 打开帮助面板。
+- 忘记快捷键时按 **`空格 ?`** 打开帮助面板（列出全部键位，支持中文搜索）。
+- 按 `g`、`z`、`'`、`"` 等前缀键时，which-key 弹窗也用中文说明。
 
 常用快捷键：
 
 | 按键 | 功能 |
 | --- | --- |
-| `<C-p>` | 快速打开文件（类似 VSCode Ctrl+P） |
+| `<C-p>` | 快速打开文件（输入 `:` 行号跳转、`@` 搜索函数） |
 | `<leader>ff` / `<leader>fg` | 查找文件 / 全局搜索 |
+| `<leader>fR` / `<leader>fW` | 项目内搜索替换 / 替换光标下的单词 |
 | `<leader>e` | 显示或隐藏文件树 |
 | `<leader>gg` | 打开 Lazygit（浮窗） |
 | `<C-\>` | 显示或隐藏终端；`2<C-\>` 打开第 2 个终端 |
@@ -104,9 +107,20 @@ nvim
 | `<leader>cf` | 格式化代码 |
 | `[d` / `]d` | 上一条 / 下一条诊断 |
 | `<leader>ut` | 切换主题（支持中文搜索） |
+| `<leader>rr` | 重新加载配置（保留已打开的文件） |
 | `<leader>l` / `<leader>M` | Lazy 插件管理 / Mason 工具管理 |
 
-完整的 79 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+完整的 82 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+
+## 搜索与替换
+
+快速打开（`Ctrl+p` 或 `空格 f f`）是 VSCode 风格：
+
+- 直接输入：按文件名查找
+- 输入 `:42`：回车跳到第 42 行
+- 输入 `@名字`：搜索当前文件的函数、类、变量等符号（优先 LSP，没有 LSP 时用 treesitter）
+
+全局搜索内容用 `空格 f g`。项目级替换用 `空格 f R`：填好搜索和替换内容后会实时预览 diff，按 `空格 r` 写入文件，`空格 c` 关闭窗口。`空格 f W` 会把光标下的单词直接填入搜索框。
 
 ## 主题
 
@@ -158,8 +172,13 @@ nvim
 ├── init.lua                # 入口、leader、lazy 引导
 ├── lua/config/
 │   ├── options.lua         # 行号、缩进、剪贴板等
-│   ├── autocmds.lua        # 窗口缩放自适应、按语言缩进
+│   ├── autocmds.lua        # 窗口缩放自适应、按语言缩进、启动打开文件树
 │   ├── keymaps.lua         # 全局快捷键
+│   ├── quick_open.lua      # VSCode 风格快速打开（: 行号、@ 符号）
+│   ├── keymap_help.lua     # 空格 ? 快捷键帮助面板
+│   ├── native_keys.lua     # 原生 Vim 键位中文说明
+│   ├── which_key_zh.lua    # which-key 书签 / 寄存器菜单中文
+│   ├── reload.lua          # 重新加载配置（保留会话）
 │   └── ime.lua             # 中文输入法自动切换
 └── lua/plugins/
     ├── colorscheme.lua     # 8 套主题（默认 Kanagawa）
@@ -169,6 +188,7 @@ nvim
     ├── lsp.lua             # 语言服务器与 Mason
     ├── completion.lua      # nvim-cmp 自动补全
     ├── telescope.lua       # 模糊查找
+    ├── replace.lua         # 搜索替换（grug-far）
     ├── filetree.lua        # neo-tree 文件树
     └── terminal.lua        # toggleterm 终端
 ```
