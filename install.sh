@@ -13,7 +13,7 @@
 #
 # 脚本只做四件事：
 #   1. 确保 git 可用
-#   2. 安装 Neovim 0.12+（已有的足够新则跳过）
+#   2. 安装 Neovim 0.12+（已有的足够新则跳过；Linux 优先用 apt/dnf/pacman 等系统包管理器，版本过旧再回退官方预编译包）
 #   3. 克隆配置到 ~/.config/nvim（已有配置自动备份）
 #   4. 预装插件；LSP、Treesitter 解析器和系统工具在首次打开时自动完成
 # ============================================================
@@ -90,18 +90,28 @@ download() {
   fi
 }
 
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif need sudo; then
+    sudo "$@"
+  else
+    return 1
+  fi
+}
+
 pm_install() {
   local pkg="$1"
   if need brew; then
     HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ENV_HINTS=1 brew install "$pkg"
   elif need apt-get; then
-    sudo apt-get update && sudo apt-get install -y "$pkg"
+    as_root apt-get update && as_root apt-get install -y "$pkg"
   elif need dnf; then
-    sudo dnf install -y "$pkg"
+    as_root dnf install -y "$pkg"
   elif need pacman; then
-    sudo pacman -S --noconfirm "$pkg"
+    as_root pacman -S --noconfirm "$pkg"
   elif need zypper; then
-    sudo zypper --non-interactive install "$pkg"
+    as_root zypper --non-interactive install "$pkg"
   else
     return 1
   fi
@@ -219,6 +229,54 @@ install_nvim_prebuilt() {
   NVIM_BIN="$HOME/.local/bin/nvim"
 }
 
+detect_linux_pm() {
+  local id="" id_like=""
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    id="${ID:-}"
+    id_like="${ID_LIKE:-}"
+    case "$id $id_like" in
+      *ubuntu* | *debian* | *linuxmint* | *pop*) echo apt; return 0 ;;
+      *fedora* | *rhel* | *centos* | *rocky* | *almalinux*) echo dnf; return 0 ;;
+      *arch* | *manjaro* | *endeavouros* | *garuda*) echo pacman; return 0 ;;
+    esac
+  fi
+  # 无法从 os-release 判断时，按可用命令回退
+  if need apt-get; then echo apt
+  elif need dnf; then echo dnf
+  elif need pacman; then echo pacman
+  elif need zypper; then echo zypper
+  else echo ""
+  fi
+}
+
+linux_pm_install_nvim() {
+  local pm
+  pm="$(detect_linux_pm)"
+  case "$pm" in
+    apt)
+      info "使用 apt（Ubuntu/Debian）安装 Neovim…"
+      as_root apt-get update && as_root apt-get install -y neovim
+      ;;
+    dnf)
+      info "使用 dnf（Fedora/RHEL）安装 Neovim…"
+      as_root dnf install -y neovim
+      ;;
+    pacman)
+      info "使用 pacman（Arch Linux）安装 Neovim…"
+      as_root pacman -S --needed --noconfirm neovim
+      ;;
+    zypper)
+      info "使用 zypper 安装 Neovim…"
+      as_root zypper --non-interactive install neovim
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
 install_nvim() {
   local current
   current="$(command -v nvim 2>/dev/null || true)"
@@ -226,6 +284,26 @@ install_nvim() {
     NVIM_BIN="$current"
     ok "Neovim 已满足要求：$("$NVIM_BIN" --version | head -n 1)"
     return
+  fi
+
+  if [ "$OS" = "Linux" ]; then
+    if linux_pm_install_nvim; then
+      hash -r 2>/dev/null || true
+      current="$(command -v nvim 2>/dev/null || true)"
+      if nvim_version_ok "$current"; then
+        NVIM_BIN="$current"
+        ok "Neovim 已就绪：$("$NVIM_BIN" --version | head -n 1)"
+        return
+      fi
+      if [ -n "$current" ]; then
+        warn "系统包管理器提供的 Neovim 版本过旧（$("$current" --version | head -n 1)），改用官方预编译包"
+        warn "若终端仍调用旧版本，请执行 hash -r 或重新打开终端"
+      else
+        warn "系统包管理器安装未生效，改用官方预编译包"
+      fi
+    else
+      warn "未找到可用的系统包管理器，改用官方预编译包"
+    fi
   fi
 
   if [ "$OS" = "Darwin" ] && need brew; then
