@@ -53,6 +53,9 @@ require("lazy").setup({
   ui = { border = "rounded" },
 })
 
+-- 主题：Neovim 配色 + 内置终端 ANSI 调色板
+require("config.theme").setup()
+
 -- 自动检查并安装系统依赖（tree-sitter、ripgrep、字体、输入法工具）
 -- 只在新机器首次启动时实际下载，已存在则直接跳过
 require("config.bootstrap").setup()

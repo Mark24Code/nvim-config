@@ -100,9 +100,29 @@ nvim
 | `<leader>ca` / `<leader>rn` | 代码操作 / 重命名 |
 | `<leader>cf` | 格式化代码 |
 | `[d` / `]d` | 上一条 / 下一条诊断 |
+| `<leader>ut` | 切换主题（支持中文搜索） |
 | `<leader>l` / `<leader>M` | Lazy 插件管理 / Mason 工具管理 |
 
-完整的 77 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+完整的 78 条快捷键见 `README.html`，或在 Neovim 里按 `空格 ?`。
+
+## 主题
+
+按 `空格 u t` 或执行 `:Theme` 打开主题选择器，支持中文模糊搜索（例如“浅色”“森林”“猫”），切换后自动记住。
+
+| 主题 | 模式 |
+| --- | --- |
+| Tokyo Night（默认） | 深色 |
+| Catppuccin Mocha | 深色 |
+| Catppuccin Latte | 浅色 |
+| Gruvbox | 深色 |
+| Everforest | 深色 |
+| Nordfox | 深色 |
+| Rosé Pine Dawn | 浅色 |
+| Kanagawa | 深色 |
+
+直接切换：`:Theme gruvbox`、`:Theme catppuccin-latte`。
+
+主题会同时更新 Neovim 界面和内置 `:terminal` 的 16 色 ANSI 调色板（参考 Omarchy 的 `colors.toml`）。已经打开的终端需要重新打开才会应用新配色；宿主终端（iTerm、Ghostty 等）自己的主题不受影响。选择保存在 `stdpath("state")/theme`。
 
 ## 中文输入法
 

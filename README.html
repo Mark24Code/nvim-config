@@ -322,6 +322,53 @@ p { margin: 0 0 14px; }
 .card h3 { font-size: 16px; }
 .card p { color: var(--fg-dim); font-size: 14px; margin: 0; }
 
+/* ---------- 主题配色 ---------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.theme-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: rgba(31, 35, 53, 0.5);
+  border-radius: 12px;
+  padding: 14px;
+}
+.theme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.theme-head h3 {
+  margin: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mode-badge {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+}
+.swatches span {
+  display: block;
+  height: 15px;
+  border-radius: 3px;
+}
+
 /* ---------- 代码块 ---------- */
 .codeblock {
   position: relative;
@@ -604,6 +651,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
   .editor { order: 2; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kmap-grid { grid-template-columns: minmax(0, 1fr); }
   .split { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -613,6 +661,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
 @media (max-width: 560px) {
   body { font-size: 15px; }
   .cards { grid-template-columns: minmax(0, 1fr); }
+  .theme-grid { grid-template-columns: minmax(0, 1fr); }
   .editor-body { grid-template-columns: minmax(0, 1fr); }
   .tree { display: none; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -634,6 +683,7 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
     <div class="brand"><span class="dot"></span> nvim / config</div>
     <nav class="nav" aria-label="页面导航">
       <a href="#features">功能</a>
+      <a href="#themes">主题</a>
       <a href="#install">安装</a>
       <a href="#lsp">LSP</a>
       <a href="#keymaps">快捷键</a>
@@ -757,6 +807,71 @@ footer code { font-family: var(--font-mono); color: var(--fg-dim); }
         <div class="icon">中</div>
         <h3>中文输入法</h3>
         <p>普通模式自动切英文，插入模式恢复中文；在终端里不会误切，使用 macism / im-select / fcitx5。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 主题 ==================== -->
+  <section id="themes">
+    <div class="section-head">
+      <p class="eyebrow">Themes</p>
+      <h2>八套主题，连终端一起换</h2>
+      <p>配色参考 Omarchy 的 <code>colors.toml</code>。按 <kbd>空格</kbd><kbd>u</kbd><kbd>t</kbd> 或执行 <code>:Theme</code> 打开选择器，支持中文搜索；切换后自动记住。</p>
+    </div>
+
+    <div class="theme-grid">
+      <div class="theme-card">
+        <div class="theme-head"><h3>Tokyo Night</h3><span class="mode-badge">深色 · 默认</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#1a1b26"></span><span style="background:#f7768e"></span><span style="background:#9ece6a"></span><span style="background:#e0af68"></span><span style="background:#7aa2f7"></span><span style="background:#ad8ee6"></span><span style="background:#449dab"></span><span style="background:#a9b1d6"></span><span style="background:#414868"></span><span style="background:#ff7a93"></span><span style="background:#b9f27c"></span><span style="background:#ff9e64"></span><span style="background:#7da6ff"></span><span style="background:#bb9af7"></span><span style="background:#0db9d7"></span><span style="background:#c0caf5"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Catppuccin Mocha</h3><span class="mode-badge">深色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#1e1e2e"></span><span style="background:#f38ba8"></span><span style="background:#a6e3a1"></span><span style="background:#f9e2af"></span><span style="background:#89b4fa"></span><span style="background:#f5c2e7"></span><span style="background:#94e2d5"></span><span style="background:#cdd6f4"></span><span style="background:#585b70"></span><span style="background:#f38ba8"></span><span style="background:#a6e3a1"></span><span style="background:#f9e2af"></span><span style="background:#89b4fa"></span><span style="background:#f5c2e7"></span><span style="background:#94e2d5"></span><span style="background:#cdd6f4"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Catppuccin Latte</h3><span class="mode-badge">浅色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#eff1f5"></span><span style="background:#d20f39"></span><span style="background:#40a02b"></span><span style="background:#df8e1d"></span><span style="background:#1e66f5"></span><span style="background:#ea76cb"></span><span style="background:#179299"></span><span style="background:#4c4f69"></span><span style="background:#acb0be"></span><span style="background:#d20f39"></span><span style="background:#40a02b"></span><span style="background:#df8e1d"></span><span style="background:#1e66f5"></span><span style="background:#ea76cb"></span><span style="background:#179299"></span><span style="background:#4c4f69"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Gruvbox</h3><span class="mode-badge">深色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#282828"></span><span style="background:#ea6962"></span><span style="background:#a9b665"></span><span style="background:#d8a657"></span><span style="background:#7daea3"></span><span style="background:#d3869b"></span><span style="background:#89b482"></span><span style="background:#d4be98"></span><span style="background:#665c54"></span><span style="background:#ea6962"></span><span style="background:#a9b665"></span><span style="background:#d8a657"></span><span style="background:#7daea3"></span><span style="background:#d3869b"></span><span style="background:#89b482"></span><span style="background:#d4be98"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Everforest</h3><span class="mode-badge">深色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#2d353b"></span><span style="background:#e67e80"></span><span style="background:#a7c080"></span><span style="background:#dbbc7f"></span><span style="background:#7fbbb3"></span><span style="background:#d699b6"></span><span style="background:#83c092"></span><span style="background:#d3c6aa"></span><span style="background:#475258"></span><span style="background:#e67e80"></span><span style="background:#a7c080"></span><span style="background:#dbbc7f"></span><span style="background:#7fbbb3"></span><span style="background:#d699b6"></span><span style="background:#83c092"></span><span style="background:#d3c6aa"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Nordfox</h3><span class="mode-badge">深色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#2e3440"></span><span style="background:#bf616a"></span><span style="background:#a3be8c"></span><span style="background:#ebcb8b"></span><span style="background:#81a1c1"></span><span style="background:#b48ead"></span><span style="background:#88c0d0"></span><span style="background:#d8dee9"></span><span style="background:#4c566a"></span><span style="background:#bf616a"></span><span style="background:#a3be8c"></span><span style="background:#ebcb8b"></span><span style="background:#81a1c1"></span><span style="background:#b48ead"></span><span style="background:#8fbcbb"></span><span style="background:#d8dee9"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Rosé Pine Dawn</h3><span class="mode-badge">浅色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#faf4ed"></span><span style="background:#b4637a"></span><span style="background:#286983"></span><span style="background:#ea9d34"></span><span style="background:#56949f"></span><span style="background:#907aa9"></span><span style="background:#d7827e"></span><span style="background:#575279"></span><span style="background:#cecacd"></span><span style="background:#b4637a"></span><span style="background:#286983"></span><span style="background:#ea9d34"></span><span style="background:#56949f"></span><span style="background:#907aa9"></span><span style="background:#d7827e"></span><span style="background:#575279"></span></div>
+      </div>
+      <div class="theme-card">
+        <div class="theme-head"><h3>Kanagawa</h3><span class="mode-badge">深色</span></div>
+        <div class="swatches" aria-hidden="true"><span style="background:#1f1f28"></span><span style="background:#c34043"></span><span style="background:#76946a"></span><span style="background:#c0a36e"></span><span style="background:#7e9cd8"></span><span style="background:#957fb8"></span><span style="background:#6a9589"></span><span style="background:#dcd7ba"></span><span style="background:#54546d"></span><span style="background:#e82424"></span><span style="background:#98bb6c"></span><span style="background:#e6c384"></span><span style="background:#7fb4ca"></span><span style="background:#938aa9"></span><span style="background:#7aa89f"></span><span style="background:#dcd7ba"></span></div>
+      </div>
+    </div>
+
+    <div class="split" style="margin-top:20px">
+      <div class="codeblock">
+        <div class="codeblock-header"><span>切换主题</span><button class="copy" type="button">复制</button></div>
+        <pre><code><span class="tok-c">" 打开选择器（可输入“浅色”“森林”“猫”等）</span>
+:Theme
+
+<span class="tok-c">" 直接切换</span>
+:Theme gruvbox
+:Theme catppuccin-latte</code></pre>
+      </div>
+      <div>
+        <h3>切换范围</h3>
+        <ul style="color:var(--fg-dim);font-size:14px;padding-left:20px;line-height:1.9;margin:0">
+          <li>Neovim 界面、状态栏、文件树和语法高亮</li>
+          <li>内置 <code>:terminal</code> 的 16 色 ANSI 调色板</li>
+          <li>已经打开的终端需要重新打开才会应用新配色</li>
+          <li>宿主终端（iTerm、Ghostty、Warp）自己的主题不受影响</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -909,7 +1024,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
     <div class="filterbar">
       <label for="filter">筛选：</label>
       <input id="filter" type="search" placeholder="输入功能或按键，例如“终端”“搜索”“gd”" autocomplete="off">
-      <span id="count">共 77 条</span>
+      <span id="count">共 78 条</span>
     </div>
 
     <div class="kmap-grid" id="kmap-grid">
@@ -1061,6 +1176,7 @@ bash -c "$(wget -qO- https://raw.githubusercontent.com/Mark24Code/nvim-config/ma
         <h3>管理工具</h3>
         <table>
           <tbody>
+            <tr><td><kbd>空格</kbd><kbd>u</kbd><kbd>t</kbd></td><td>切换主题（支持中文搜索）</td></tr>
             <tr><td><kbd>空格</kbd><kbd>l</kbd></td><td>Lazy 插件管理器</td></tr>
             <tr><td><kbd>空格</kbd><kbd>M</kbd></td><td>Mason 语言服务器管理器</td></tr>
             <tr><td><kbd>空格</kbd><kbd>c</kbd><kbd>h</kbd></td><td>Neovim 健康检查</td></tr>

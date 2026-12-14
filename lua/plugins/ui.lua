@@ -14,7 +14,7 @@ return {
     dependencies = { "nvim-tree/nvim-web-devicons" },
     opts = {
       options = {
-        theme = "tokyonight",
+        theme = "auto", -- 跟随当前主题
         globalstatus = false,
         component_separators = { left = "|", right = "|" },
         section_separators = { left = "", right = "" },
@@ -85,6 +85,7 @@ return {
         { "<leader>s", group = "分屏 / 窗口" },
         { "<leader>t", group = "终端" },
         { "<leader>c", group = "代码（LSP）" },
+        { "<leader>u", group = "界面 / 主题" },
       },
     },
   },
