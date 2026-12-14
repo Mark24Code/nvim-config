@@ -1,12 +1,16 @@
 -- ============================================================
 -- 终端：toggleterm
 --
+--   空格 t       打开 / 隐藏终端（也在 空格 菜单里）
 --   <C-\>        显示 / 隐藏终端（数字 + <C-\> 切换到对应编号的终端）
---   <leader>gg   打开 Lazygit（浮动终端）
---   <leader>t1~4 快速打开第 1~4 个终端（类似标签页）
---   <leader>tt   显示 / 隐藏终端
---   <leader>tf   浮动终端
---   <leader>tv   右侧终端
+--   空格 g g     打开 Lazygit（在 空格 g 菜单里）
+--
+-- 其余终端操作已收进命令：
+--   :Term            显示 / 隐藏终端
+--   :Term 2          打开第 2 个终端
+--   :TermFloat       浮动终端
+--   :TermRight       右侧终端
+--   :Lazygit         打开 Lazygit
 --
 -- 终端内：<Esc><Esc> 回到普通模式，Ctrl+h/j/k/l 切换到其他窗口
 -- ============================================================
@@ -34,7 +38,7 @@ return {
   {
     "akinsho/toggleterm.nvim",
     version = "*",
-    cmd = "ToggleTerm",
+    cmd = { "ToggleTerm", "Lazygit", "Term", "TermFloat", "TermRight" },
     keys = {
       {
         "<C-\\>",
@@ -44,14 +48,8 @@ return {
         end,
         desc = "终端（显示/隐藏，数字前缀切换编号）",
       },
-      { "<leader>gg", open_lazygit, desc = "打开 Lazygit（浮窗）" },
-      { "<leader>tt", "<cmd>ToggleTerm<cr>", desc = "终端（显示/隐藏）" },
-      { "<leader>tf", "<cmd>ToggleTerm direction=float<cr>", desc = "浮动终端" },
-      { "<leader>tv", "<cmd>ToggleTerm direction=vertical size=60<cr>", desc = "右侧终端" },
-      { "<leader>t1", "<cmd>1ToggleTerm<cr>", desc = "终端 1" },
-      { "<leader>t2", "<cmd>2ToggleTerm<cr>", desc = "终端 2" },
-      { "<leader>t3", "<cmd>3ToggleTerm<cr>", desc = "终端 3" },
-      { "<leader>t4", "<cmd>4ToggleTerm<cr>", desc = "终端 4" },
+      { "<leader>t", "<cmd>ToggleTerm<cr>", desc = "打开终端" },
+      { "<leader>gg", open_lazygit, desc = "打开 Lazygit（Git 与分支）" },
     },
     config = function()
       require("toggleterm").setup({
@@ -74,11 +72,39 @@ return {
 
       -- 终端模式下的窗口切换（与普通模式保持一致）
       local map = vim.keymap.set
-      map("t", "<Esc><Esc>", "<C-\\><C-n>", { desc = "退出终端输入模式" })
+      -- Esc Esc 回到普通模式，并切回英文输入法（不依赖 TermLeave 的触发时机）
+      map(
+        "t",
+        "<Esc><Esc>",
+        "<C-\\><C-n>:lua require('config.ime').to_english()<cr>",
+        { desc = "退出终端输入模式并切回英文输入法" }
+      )
       map("t", "<C-h>", "<C-\\><C-n><C-w>h", { desc = "移动到左侧窗口" })
       map("t", "<C-j>", "<C-\\><C-n><C-w>j", { desc = "移动到下方窗口" })
       map("t", "<C-k>", "<C-\\><C-n><C-w>k", { desc = "移动到上方窗口" })
       map("t", "<C-l>", "<C-\\><C-n><C-w>l", { desc = "移动到右侧窗口" })
+
+      -- 终端相关命令
+      vim.api.nvim_create_user_command("Lazygit", open_lazygit, {
+        desc = "打开 Lazygit（浮窗）",
+      })
+      vim.api.nvim_create_user_command("Term", function(opts)
+        local count = opts.args
+        if count ~= "" and not count:match("^%d+$") then
+          vim.notify("用法：:Term [终端编号]", vim.log.levels.WARN)
+          return
+        end
+        vim.cmd((count ~= "" and count or "") .. "ToggleTerm")
+      end, {
+        nargs = "?",
+        desc = "打开终端（:Term 2 打开第 2 个）",
+      })
+      vim.api.nvim_create_user_command("TermFloat", function()
+        vim.cmd("ToggleTerm direction=float")
+      end, { desc = "打开浮动终端" })
+      vim.api.nvim_create_user_command("TermRight", function()
+        vim.cmd("ToggleTerm direction=vertical size=60")
+      end, { desc = "打开右侧终端" })
     end,
   },
 }

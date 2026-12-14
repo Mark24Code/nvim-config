@@ -2,8 +2,8 @@
 -- 搜索替换：grug-far
 --   在整个项目里搜索并替换，替换前有实时预览，可逐个确认或一次性完成
 --
---   <leader>fR  项目内搜索替换
---   <leader>fW  替换光标下的单词（自动填入搜索词）
+--   空格 f r  项目内搜索替换（也在 空格 f 菜单里）
+--   空格 f W  替换光标下的单词（自动填入搜索词）
 --
 -- 进入替换窗口后：
 --   填好搜索内容和替换内容，界面上会实时预览 diff
@@ -17,7 +17,7 @@ return {
     cmd = "GrugFar",
     keys = {
       {
-        "<leader>fR",
+        "<leader>fr",
         function()
           require("grug-far").open()
         end,

@@ -3,8 +3,7 @@
 --
 -- 配色与终端 16 色参考 Omarchy 的 themes/<name>/colors.toml。
 -- 用法：
---   <leader>ut      打开主题选择器（可输入中文/英文搜索）
---   :Theme          同上
+--   :Theme          打开主题选择器（可输入中文/英文搜索）
 --   :Theme gruvbox  直接切换
 --
 -- 说明：
@@ -469,8 +468,6 @@ function M.setup()
     key = "kanagawa"
   end
   M.apply(key, { silent = true })
-
-  vim.keymap.set("n", "<leader>ut", M.picker, { desc = "切换主题" })
 
   vim.api.nvim_create_user_command("Theme", function(opts)
     if opts.args == nil or opts.args == "" then

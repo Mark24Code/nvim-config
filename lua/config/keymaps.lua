@@ -3,10 +3,14 @@
 --
 -- 原则：
 --   - 原生 Vim 键位全部保留（:w 保存、<C-w> 窗口操作等）
---   - 只新增 <leader>（空格）开头的快捷键，以及在常用模式下补充
---     少量高频操作，不覆盖 Vim 的核心功能
+--   - 空格菜单只放常用入口（见 config/menu.lua）：
+--       空格 e  目录树        空格 f  搜索替换
+--       空格 g  Git 与分支    空格 l  插件管理
+--       空格 t  终端          空格 r  重载配置
+--       空格 w/W/q/Q  保存 / 退出
+--   - 分屏、缓冲区、主题、代码操作等其余功能统一用 : 命令
+--     （:Commands 查看全部命令，:KeymapHelp 查看完整键位）
 --   - macOS / Linux / Windows 键位完全一致
---   - 忘记快捷键时按 <leader>? 打开快捷键帮助面板
 -- ============================================================
 local map = vim.keymap.set
 
@@ -15,22 +19,24 @@ local function set(mode, lhs, rhs, desc)
   map(mode, lhs, rhs, { noremap = true, silent = true, desc = desc })
 end
 
--- ---------- 保存 / 退出 ----------
+-- ---------- 保存 / 退出（菜单底部单独一行） ----------
 set("n", "<leader>w", "<cmd>write<cr>", "保存文件")
 set("n", "<leader>W", "<cmd>wall<cr>", "保存所有文件")
 set("n", "<leader>q", "<cmd>quit<cr>", "退出当前窗口")
 set("n", "<leader>Q", "<cmd>quitall!<cr>", "强制退出全部")
 
--- 清除搜索高亮（Vim 原生 <Esc> 在普通模式没有功能）
-set("n", "<Esc>", "<cmd>nohlsearch<cr>", "清除搜索高亮")
+-- ---------- 插件管理 ----------
+set("n", "<leader>l", "<cmd>Lazy<cr>", "插件管理")
 
--- ---------- 分屏 ----------
--- 原生的 <C-w> 系列全部可用，这里提供更顺手的 leader 版本
-set("n", "<leader>sv", "<C-w>v", "垂直分屏")
-set("n", "<leader>sh", "<C-w>s", "水平分屏")
-set("n", "<leader>sc", "<C-w>c", "关闭当前分屏")
-set("n", "<leader>so", "<C-w>o", "只保留当前分屏")
-set("n", "<leader>se", "<C-w>=", "均分分屏")
+-- 清除搜索高亮；普通模式按 Esc 时也确保切回英文输入法
+-- （插入模式按 Esc 由 ime.lua 的 InsertLeave 处理）
+set("n", "<Esc>", function()
+  vim.cmd("nohlsearch")
+  local ok, ime = pcall(require, "config.ime")
+  if ok and type(ime) == "table" and ime.to_english then
+    ime.to_english()
+  end
+end, "清除搜索高亮 / 切回英文输入法")
 
 -- ---------- 窗口间移动 ----------
 set("n", "<C-h>", "<C-w>h", "移动到左侧窗口")
@@ -46,18 +52,9 @@ set("n", "<C-Right>", "<cmd>vertical resize +2<cr>", "增加窗口宽度")
 
 -- ---------- 缓冲区 ----------
 -- 使用 Vim 惯例的 [ ] 前缀，而不是覆盖 Tab
+-- 关闭当前 / 其他缓冲区用 :bd 和 :BufOnly
 set("n", "]b", "<cmd>bnext<cr>", "下一个缓冲区")
 set("n", "[b", "<cmd>bprevious<cr>", "上一个缓冲区")
-set("n", "<leader>bd", "<cmd>bdelete<cr>", "关闭当前缓冲区")
-set("n", "<leader>bl", "<cmd>ls<cr>", "列出所有缓冲区")
-set("n", "<leader>bo", function()
-  local current = vim.api.nvim_get_current_buf()
-  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-    if buf ~= current and vim.bo[buf].buflisted then
-      vim.cmd("bdelete " .. buf)
-    end
-  end
-end, "关闭其他缓冲区")
 
 -- ---------- 行操作（仅在可视模式添加，不影响普通模式） ----------
 set("v", "J", ":m '>+1<CR>gv=gv", "选中行下移")
@@ -72,10 +69,4 @@ set("n", "<C-d>", "<C-d>zz", "向下翻页并居中")
 set("n", "<C-u>", "<C-u>zz", "向上翻页并居中")
 
 -- ---------- 实用开关 ----------
-set("n", "<leader>z", "<cmd>setlocal spell!<cr>", "切换拼写检查")
 set("n", "<F1>", "<cmd>help<cr>", "打开 Vim 帮助")
-
--- ---------- 插件管理器 / 工具管理 ----------
-set("n", "<leader>l", "<cmd>Lazy<cr>", "Lazy 插件管理器")
-set("n", "<leader>M", "<cmd>Mason<cr>", "Mason LSP/工具管理器")
-set("n", "<leader>ch", "<cmd>checkhealth<cr>", "健康检查")

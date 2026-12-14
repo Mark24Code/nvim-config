@@ -174,19 +174,11 @@ return {
           m("gd", vim.lsp.buf.definition, "跳转到定义")
           m("gD", vim.lsp.buf.declaration, "跳转到声明")
           m("K", vim.lsp.buf.hover, "查看文档")
-          m("<leader>rn", vim.lsp.buf.rename, "重命名符号")
-          m("<leader>ca", vim.lsp.buf.code_action, "代码操作")
-          m("<leader>cd", vim.diagnostic.open_float, "查看当前行诊断")
           m("[d", function() vim.diagnostic.jump({ count = -1 }) end, "上一条诊断")
           m("]d", function() vim.diagnostic.jump({ count = 1 }) end, "下一条诊断")
-          m("<leader>cf", function()
-            local clients = vim.lsp.get_clients({ bufnr = ev.buf, method = "textDocument/formatting" })
-            if #clients == 0 then
-              vim.notify("当前语言服务器不支持格式化", vim.log.levels.WARN)
-              return
-            end
-            vim.lsp.buf.format({ async = true })
-          end, "格式化代码")
+
+          -- 重命名 / 代码操作 / 格式化 / 行诊断已收进命令：
+          --   :Rename  :CodeAction  :Format  :DiagLine
         end,
       })
     end,

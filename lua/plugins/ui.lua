@@ -30,10 +30,10 @@ return {
           { "filename", path = 1, symbols = { modified = " ●", readonly = " 只读", unnamed = "[未命名]" } },
         },
         lualine_x = {
-          -- 常驻的快捷键提示，新手也能第一时间找到帮助
+          -- 常驻的快捷键提示，新手也能第一时间找到菜单
           {
             function()
-              return "空格+? 查看快捷键"
+              return "空格 打开常用菜单"
             end,
             color = { fg = "#7aa2f7" },
           },
@@ -71,24 +71,15 @@ return {
     },
   },
 
-  -- 按键提示：按下 leader 等前缀键后，自动弹出可用的快捷键
+  -- 按键提示：按下 g、z、Ctrl-w 等原生前缀后，自动弹出可用的快捷键
+  -- 空格菜单是自定义浮窗（config/menu.lua），这里只负责原生 Vim 前缀
   {
     "folke/which-key.nvim",
     event = "VeryLazy",
     opts = {
       delay = 300,
       icons = { breadcrumb = "»", separator = "➜", group = "+" },
-      -- 原生 Vim 键位（g、z、Ctrl-w、文本对象等）用中文说明覆盖默认英文
-      spec = vim.list_extend({
-        { "<leader>f", group = "查找 / 搜索" },
-        { "<leader>g", group = "Git" },
-        { "<leader>b", group = "缓冲区" },
-        { "<leader>s", group = "分屏 / 窗口" },
-        { "<leader>t", group = "终端" },
-        { "<leader>c", group = "代码（LSP）" },
-        { "<leader>u", group = "界面 / 主题" },
-        { "<leader>r", group = "重新加载" },
-      }, require("config.native_keys").which_key_spec()),
+      spec = require("config.native_keys").which_key_spec(),
     },
     config = function(_, opts)
       require("which-key").setup(opts)

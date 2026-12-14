@@ -1,7 +1,7 @@
 -- ============================================================
 -- 重新载入配置（保留当前会话）
 --
---   <leader>rr   或  :ConfigReload
+--   <leader>r    或  :ConfigReload
 --
 -- 使用 Neovim 0.13+ 的 :restart：保存当前窗口/缓冲区会话，重启
 -- Nvim 服务并重新执行 init.lua 和 lazy.nvim，然后恢复会话。
@@ -108,7 +108,7 @@ function M._restore_tree_after_startup()
       })
     end)
     if not ok then
-      vim.notify("恢复文件树失败，按 <leader>e 重新打开", vim.log.levels.WARN)
+      vim.notify("恢复文件树失败，按 空格 e 重新打开", vim.log.levels.WARN)
     end
   end, 60)
 end
@@ -140,7 +140,7 @@ function M.reload()
 end
 
 function M.setup()
-  vim.keymap.set("n", "<leader>rr", M.reload, { desc = "重新载入配置（保留会话）" })
+  vim.keymap.set("n", "<leader>r", M.reload, { desc = "重载配置（保留会话）" })
   vim.api.nvim_create_user_command("ConfigReload", M.reload, { desc = "重新载入配置（保留会话）" })
   M._restore_tree_after_startup()
 end

@@ -1,12 +1,12 @@
 -- ============================================================
 -- Git 分支图
 --
---   <leader>gl  全部分支的提交图（浮窗）
---   <leader>gL  当前分支的提交图（浮窗）
---   :GitGraph   同 <leader>gl
+--   空格 g l  全部分支的提交图（浮窗）
+--   空格 g L  当前分支的提交图（浮窗）
+--   :GitGraph / :GitGraphCurrent  同上面两项
 --
 -- 分支图在浮窗中打开，不占用编辑器窗口；q / Esc 关闭，R 刷新。
--- 需要交互式 Git 操作时用 <leader>gg 打开 Lazygit。
+-- 需要交互式 Git 操作时用 空格 g g 打开 Lazygit。
 -- ============================================================
 local state = { win = nil, all = true }
 
@@ -62,7 +62,7 @@ return {
   {
     "isakbm/gitgraph.nvim",
     dependencies = { "nvim-lua/plenary.nvim" },
-    cmd = "GitGraph",
+    cmd = { "GitGraph", "GitGraphCurrent" },
     keys = {
       { "<leader>gl", function() open(true) end, desc = "Git 分支图（全部分支）" },
       { "<leader>gL", function() open(false) end, desc = "Git 分支图（当前分支）" },
@@ -82,7 +82,10 @@ return {
       require("gitgraph").setup(opts)
       vim.api.nvim_create_user_command("GitGraph", function()
         open(true)
-      end, { desc = "打开 Git 分支图" })
+      end, { desc = "打开 Git 分支图（全部分支）" })
+      vim.api.nvim_create_user_command("GitGraphCurrent", function()
+        open(false)
+      end, { desc = "打开 Git 分支图（当前分支）" })
     end,
   },
 }

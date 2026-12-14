@@ -1,7 +1,7 @@
 -- ============================================================
 -- 文件树：neo-tree
---   <leader>e  显示 / 隐藏文件树
---   <leader>E  聚焦到文件树
+--   空格 e  显示 / 隐藏文件树（也在 空格 菜单第一项）
+--   聚焦文件树用 :Neotree focus
 -- 在文件树内：? 查看全部按键，a 新建，d 删除，r 重命名
 -- ============================================================
 return {
@@ -16,7 +16,6 @@ return {
     },
     keys = {
       { "<leader>e", "<cmd>Neotree toggle<cr>", desc = "显示/隐藏文件树" },
-      { "<leader>E", "<cmd>Neotree focus<cr>", desc = "聚焦文件树" },
     },
     opts = {
       close_if_last_window = true, -- 文件树是最后一个窗口时自动退出
@@ -40,8 +39,11 @@ return {
       window = {
         width = 32,
         mappings = {
-          -- 空格是 leader，文件树里不要把 space 绑定为其他功能
-          ["<space>"] = "none",
+          -- 空格是 leader：文件树里按空格直接打开常用菜单，
+          -- 同时覆盖 neo-tree 默认的 toggle_node，避免抢占 leader
+          ["<space>"] = function()
+            require("config.menu").open("main")
+          end,
         },
       },
       default_component_configs = {
