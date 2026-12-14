@@ -25,16 +25,31 @@ MIN_MINOR=12 # Neovim 0.12+
 LAUNCH=0
 SKIP_PLUGINS=0
 
+usage() {
+  cat <<'EOF'
+用法：bash install.sh [选项]
+
+  --run            安装完成后直接启动 nvim
+  --skip-plugins   跳过插件预装
+  -h, --help       显示帮助
+
+环境变量：
+  NVIM_CONFIG_REPO   配置仓库地址（默认 https://github.com/Mark24Code/nvim-config.git）
+  XDG_CONFIG_HOME    配置根目录（默认 ~/.config）
+EOF
+}
+
 for arg in "$@"; do
   case "$arg" in
     --run) LAUNCH=1 ;;
     --skip-plugins) SKIP_PLUGINS=1 ;;
     -h | --help)
-      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
+      usage
       exit 0
       ;;
     *)
       echo "未知参数：$arg" >&2
+      usage >&2
       exit 1
       ;;
   esac
@@ -127,17 +142,22 @@ nvim_version_ok() {
 add_local_bin_to_rcs() {
   local marker="# >>> nvim-config: ~/.local/bin >>>"
   local line='export PATH="$HOME/.local/bin:$PATH"'
-  local added=0
+  local wrote=0
 
   for rc in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zshrc"; do
     [ -f "$rc" ] || continue
     grep -qF "$marker" "$rc" && continue
     printf '\n%s\n%s\n%s\n' "$marker" "$line" "# <<< nvim-config: ~/.local/bin <<<" >>"$rc"
-    added=1
+    wrote=1
   done
 
-  if [ "$added" -eq 0 ] && [ ! -f "$HOME/.profile" ]; then
+  if [ "$wrote" -eq 0 ] && [ ! -f "$HOME/.profile" ]; then
     printf '%s\n%s\n%s\n' "$marker" "$line" "# <<< nvim-config: ~/.local/bin <<<" >>"$HOME/.profile"
+    wrote=1
+  fi
+
+  if [ "$wrote" -eq 1 ]; then
+    info "已将 ~/.local/bin 写入 shell 配置；重新打开终端或 source 配置后生效"
   fi
 }
 
@@ -176,7 +196,7 @@ install_nvim_prebuilt() {
   local url="https://github.com/neovim/neovim/releases/latest/download/$asset"
   local tmp
   tmp="$(mktemp -d)"
-  info "下载 Neovim（$asset）…"
+  info "下载 Neovim（${asset}）…"
   download "$url" "$tmp/$asset" || die "Neovim 下载失败"
   tar -xzf "$tmp/$asset" -C "$tmp" || die "Neovim 解压失败"
   [ -d "$tmp/$top" ] || die "Neovim 压缩包结构异常"
@@ -235,8 +255,8 @@ clone_config() {
     return
   fi
 
+  local backup=""
   if [ -e "$CONFIG_DIR" ]; then
-    local backup
     backup="${CONFIG_DIR}.bak.$(date +%Y%m%d-%H%M%S)"
     mv "$CONFIG_DIR" "$backup"
     ok "已备份原配置到 $backup"
@@ -244,7 +264,14 @@ clone_config() {
 
   mkdir -p "$(dirname "$CONFIG_DIR")"
   info "克隆配置到 $CONFIG_DIR"
-  git clone "$REPO_URL" "$CONFIG_DIR" || die "配置克隆失败，请检查仓库地址或网络"
+  if ! git clone "$REPO_URL" "$CONFIG_DIR"; then
+    rm -rf "$CONFIG_DIR"
+    if [ -n "$backup" ] && [ -d "$backup" ]; then
+      mv "$backup" "$CONFIG_DIR"
+      warn "已恢复原配置"
+    fi
+    die "配置克隆失败，请检查仓库地址或网络"
+  fi
   ok "配置已就绪：$CONFIG_DIR"
 }
 
