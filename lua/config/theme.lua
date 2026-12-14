@@ -318,7 +318,7 @@ function M.picker()
   local actions = require("telescope.actions")
   local action_state = require("telescope.actions.state")
 
-  local original_key = current and current.key or "tokyo-night"
+  local original_key = current and current.key or "kanagawa"
   local confirmed = false
   local focused = false
   local preview_group = vim.api.nvim_create_augroup("ThemePreview", { clear = true })
@@ -463,10 +463,10 @@ function M.picker()
 end
 
 function M.setup()
-  -- 首次启动没有状态文件时使用 Tokyo Night
+  -- 首次启动没有状态文件时使用 Kanagawa
   local key = saved_key()
   if not key or key == "" or not M.get(key) then
-    key = "tokyo-night"
+    key = "kanagawa"
   end
   M.apply(key, { silent = true })
 

@@ -111,14 +111,14 @@ nvim
 
 | 主题 | 模式 |
 | --- | --- |
-| Tokyo Night（默认） | 深色 |
+| Tokyo Night | 深色 |
 | Catppuccin Mocha | 深色 |
 | Catppuccin Latte | 浅色 |
 | Gruvbox | 深色 |
 | Everforest | 深色 |
 | Nordfox | 深色 |
 | Rosé Pine Dawn | 浅色 |
-| Kanagawa | 深色 |
+| Kanagawa（默认） | 深色 |
 
 直接切换：`:Theme gruvbox`、`:Theme catppuccin-latte`。
 
@@ -151,7 +151,7 @@ nvim
 │   ├── keymaps.lua         # 全局快捷键
 │   └── ime.lua             # 中文输入法自动切换
 └── lua/plugins/
-    ├── colorscheme.lua     # Tokyo Night
+    ├── colorscheme.lua     # 8 套主题（默认 Kanagawa）
     ├── ui.lua              # 状态栏、标签栏、which-key
     ├── editor.lua          # Git 标记、注释、括号
     ├── treesitter.lua      # 语法高亮
